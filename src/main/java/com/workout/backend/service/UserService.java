@@ -3,6 +3,7 @@ package com.workout.backend.service;
 
 import java.util.UUID;
 
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -77,7 +78,14 @@ public class UserService
         return this.userRepository.save(User.athlete(athleteGroup, email, displayName, hash));
     }
 
-    //@Transactional 
+    @Transactional(readOnly = true)
+    public User getAuthenticatedUser(Long id)
+    {
+        // A token can outlive its account (deleted user, reset dev database). 401 sends the app back to login, where a 404 would leave it stuck.
+        return this.userRepository.findById(id)
+            .orElseThrow(() -> new BadCredentialsException("No account for token subject " + id));
+    }
+
 
     private void ensureEmailAvailable(String email)
     {

@@ -3,6 +3,7 @@ package com.workout.backend.controller;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -15,13 +16,14 @@ import com.workout.backend.dto.auth.RegisterCoachRequest;
 import com.workout.backend.dto.auth.TokenResponse;
 import com.workout.backend.dto.auth.UserResponse;
 import com.workout.backend.model.users.User;
+import com.workout.backend.security.CurrentUserId;
 import com.workout.backend.service.TokenService;
 import com.workout.backend.service.UserService;
 
 import jakarta.validation.Valid;
 
 /*
- * Public endpoints for creating an account and exchanging credentials for a token.
+ * Account creation, login, and the signed-in user's own profile. Only /me needs a token.
  */
 @RestController
 @RequestMapping("/api/auth")
@@ -74,4 +76,13 @@ public class AuthController
 
         return new TokenResponse(this.tokenService.issueToken(user));
     }
+
+    @GetMapping("/me")
+    public UserResponse me(
+        @CurrentUserId Long userId
+    )
+    {
+        return UserResponse.from(this.userService.getAuthenticatedUser(userId));
+    }
+
 }

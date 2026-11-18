@@ -50,8 +50,10 @@ public class SecurityConfig
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(
                 auth -> auth
+                // Public routes are listed one by one so anything new under /api/auth needs a token unless it's added here
+                .requestMatchers("/api/auth/login", "/api/auth/coach/register", "/api/auth/athlete/register").permitAll()
                 // /error stays open so a failed request shows its real error instead of a blanket 401
-                .requestMatchers("/api/auth/**", "/error").permitAll()
+                .requestMatchers("/error").permitAll()
                 .anyRequest().authenticated()
             )
             .oauth2ResourceServer(
