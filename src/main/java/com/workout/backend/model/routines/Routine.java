@@ -107,6 +107,16 @@ public class Routine
         exercise.addRoutine(this);
     }
 
+    public void clearExercises()
+    {
+        for (Exercise exercise : this.exercises)
+        {
+            exercise.removeRoutine(this);
+        }
+
+        this.exercises.clear();
+    }
+
     public List<Schedule> getSchedules()
     {
         return this.schedules;

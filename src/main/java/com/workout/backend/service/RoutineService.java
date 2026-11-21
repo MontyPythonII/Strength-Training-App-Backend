@@ -23,11 +23,13 @@ import com.workout.backend.model.exercises.Exercise;
 import com.workout.backend.model.groups.AthleteGroup;
 import com.workout.backend.model.routines.CompletedRoutine;
 import com.workout.backend.model.routines.Routine;
+import com.workout.backend.model.schedules.Schedule;
 import com.workout.backend.model.users.User;
 import com.workout.backend.repository.CompletedRoutineRepository;
 import com.workout.backend.repository.ExerciseRepository;
 import com.workout.backend.repository.RoutineRepository;
 import com.workout.backend.repository.UserRepository;
+import com.workout.backend.service.exceptions.ModelInUseException;
 import com.workout.backend.service.exceptions.ModelNotFoundException;
 import com.workout.backend.service.exceptions.NoActiveScheduleException;
 import com.workout.backend.service.exceptions.NoRoutineForGivenDayException;
@@ -99,10 +101,57 @@ public class RoutineService
         Long ownerId
     )
     {
-        Routine routine = this.routineRepository.findByIdAndOwnerId(routineId, ownerId)
-            .orElseThrow(() -> new ModelNotFoundException(Routine.class, routineId));
-        
+        return RoutineResponse.from(this.findOwned(routineId, ownerId));
+    }
+
+    @Transactional
+    public RoutineResponse update(
+        Long routineId,
+        Long ownerId,
+        RoutineRequest request
+    )
+    {
+        Routine routine = this.findOwned(routineId, ownerId);
+
+        // Resolved before anything changes so a bad exercise id leaves the routine untouched
+        List<Exercise> exercises = this.resolveExercisesInOrder(ownerId, request.exerciseIds());
+
+        routine.setName(request.name());
+        routine.setDescription(request.description());
+
+        // Hibernate would otherwise rewrite each position in place, and reordering briefly puts the same exercise in two rows, tripping uq_routine_exercise
+        routine.clearExercises();
+        this.routineRepository.flush();
+
+        for (Exercise exercise : exercises)
+        {
+            routine.addExercise(exercise);
+        }
+
         return RoutineResponse.from(routine);
+    }
+
+    @Transactional
+    public void delete(
+        Long routineId,
+        Long ownerId
+    )
+    {
+        Routine routine = this.findOwned(routineId, ownerId);
+
+        if (!routine.getSchedules().isEmpty())
+        {
+            // A routine on several days of one schedule shows up once per day
+            List<String> scheduleNames = routine.getSchedules()
+                .stream()
+                .map(Schedule::getName)
+                .distinct()
+                .toList();
+
+            throw new ModelInUseException(Routine.class, routineId, "schedules", scheduleNames);
+        }
+
+        this.routineRepository.delete(routine);
     }
 
     @Transactional
@@ -192,6 +241,15 @@ public class RoutineService
 
             throw exception;
         }
+    }
+
+    private Routine findOwned(
+        Long routineId,
+        Long ownerId
+    )
+    {
+        return this.routineRepository.findByIdAndOwnerId(routineId, ownerId)
+            .orElseThrow(() -> new ModelNotFoundException(Routine.class, routineId));
     }
 
     private List<Exercise> resolveExercisesInOrder(

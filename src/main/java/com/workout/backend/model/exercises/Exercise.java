@@ -143,6 +143,11 @@ public class Exercise
         this.routines.add(routine);
     }
 
+    public void removeRoutine(Routine routine)
+    {
+        this.routines.remove(routine);
+    }
+
     public List<Routine> getRoutines()
     {
         return this.routines;
