@@ -142,6 +142,13 @@ public class Schedule
         this.routinesByDay.remove(day);
     }
 
+    // Changed in place rather than swapping the map so Hibernate only rewrites the days that actually changed
+    public void replaceRoutines(Map<DayOfWeek, Routine> routinesByDay)
+    {
+        this.routinesByDay.clear();
+        this.routinesByDay.putAll(routinesByDay);
+    }
+
     public Optional<Routine> getRoutineFor(DayOfWeek day)
     {
         return Optional.ofNullable(this.routinesByDay.get(day));
