@@ -11,5 +11,8 @@ public interface UserRepository extends JpaRepository<User, Long>
     Optional<User> findByEmail(String email);
 
     boolean existsByEmail(String email);
+
+    // Scoped by coach so one coach can't act on another coach's athletes
+    Optional<User> findByIdAndCoachId(Long id, Long coachId);
 }
 

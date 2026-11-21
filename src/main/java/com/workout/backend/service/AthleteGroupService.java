@@ -101,6 +101,24 @@ public class AthleteGroupService
         this.athleteGroupRepository.delete(athleteGroup);
     }
 
+    // The athlete keeps their coach and history, they just stop getting a schedule until they're placed in a group again
+    @Transactional
+    public void removeAthlete(
+        Long athleteId,
+        Long ownerId
+    )
+    {
+        User athlete = this.userRepository.findByIdAndCoachId(athleteId, ownerId)
+            .orElseThrow(() -> new ModelNotFoundException(User.class, athleteId));
+
+        AthleteGroup athleteGroup = athlete.getAthleteGroup();
+
+        if (athleteGroup != null)
+        {
+            athleteGroup.removeAthlete(athlete);
+        }
+    }
+
     @Transactional
     public List<AthleteGroupResponse> get(
         Long ownerId
