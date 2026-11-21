@@ -7,9 +7,11 @@ import org.springframework.stereotype.Service;
 import com.workout.backend.dto.exercise.ExerciseRequest;
 import com.workout.backend.dto.exercise.ExerciseResponse;
 import com.workout.backend.model.exercises.Exercise;
+import com.workout.backend.model.routines.Routine;
 import com.workout.backend.model.users.User;
 import com.workout.backend.repository.ExerciseRepository;
 import com.workout.backend.repository.UserRepository;
+import com.workout.backend.service.exceptions.ModelInUseException;
 import com.workout.backend.service.exceptions.ModelNotFoundException;
 
 import org.springframework.transaction.annotation.Transactional;
@@ -49,10 +51,7 @@ public class ExerciseService
         Long exerciseId
     )
     {
-        Exercise exercise = this.exerciseRepository.findByIdAndOwnerId(exerciseId, ownerId)
-            .orElseThrow(() -> new ModelNotFoundException(Exercise.class, exerciseId));
-        
-        return ExerciseResponse.from(exercise);
+        return ExerciseResponse.from(this.findOwned(ownerId, exerciseId));
     }
 
     @Transactional(readOnly = true)
@@ -66,5 +65,54 @@ public class ExerciseService
             .stream()
             .map(ExerciseResponse::from)
             .toList();
+    }
+
+    @Transactional
+    public ExerciseResponse update(
+        Long ownerId,
+        Long exerciseId,
+        ExerciseRequest request
+    )
+    {
+        Exercise exercise = this.findOwned(ownerId, exerciseId);
+
+        // IDENTITY ids make Hibernate insert new sets the moment they're cascaded, ahead of the orphan deletes, so the old sets have to be gone first or set_number collides
+        exercise.getSets().clear();
+        this.exerciseRepository.flush();
+
+        request.applyTo(exercise);
+
+        // Flushed so the replacement sets get their ids before they go into the response
+        return ExerciseResponse.from(this.exerciseRepository.saveAndFlush(exercise));
+    }
+
+    @Transactional
+    public void delete(
+        Long ownerId,
+        Long exerciseId
+    )
+    {
+        Exercise exercise = this.findOwned(ownerId, exerciseId);
+
+        if (!exercise.getRoutines().isEmpty())
+        {
+            List<String> routineNames = exercise.getRoutines()
+                .stream()
+                .map(Routine::getName)
+                .toList();
+
+            throw new ModelInUseException(Exercise.class, exerciseId, "routines", routineNames);
+        }
+
+        this.exerciseRepository.delete(exercise);
+    }
+
+    private Exercise findOwned(
+        Long ownerId,
+        Long exerciseId
+    )
+    {
+        return this.exerciseRepository.findByIdAndOwnerId(exerciseId, ownerId)
+            .orElseThrow(() -> new ModelNotFoundException(Exercise.class, exerciseId));
     }
 }

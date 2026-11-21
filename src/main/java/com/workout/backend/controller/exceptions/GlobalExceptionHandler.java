@@ -25,6 +25,7 @@ import tools.jackson.core.exc.StreamReadException;
 import tools.jackson.databind.exc.InvalidFormatException;
 import com.workout.backend.service.exceptions.EmailAlreadyRegisteredException;
 import com.workout.backend.service.exceptions.InvalidInviteCodeException;
+import com.workout.backend.service.exceptions.ModelInUseException;
 import com.workout.backend.service.exceptions.ModelNotFoundException;
 import com.workout.backend.service.exceptions.NoActiveScheduleException;
 import com.workout.backend.service.exceptions.NoRoutineForGivenDayException;
@@ -81,6 +82,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler
     public ProblemDetail handleNotFound(ModelNotFoundException exception)
     {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+    }
+
+    @ExceptionHandler(ModelInUseException.class)
+    public ProblemDetail handleInUse(ModelInUseException exception)
+    {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
     }
 
     @ExceptionHandler(InvalidInviteCodeException.class)
