@@ -12,6 +12,7 @@ import com.workout.backend.model.users.User;
 import com.workout.backend.repository.AthleteGroupRepository;
 import com.workout.backend.repository.ScheduleRepository;
 import com.workout.backend.repository.UserRepository;
+import com.workout.backend.service.exceptions.ModelInUseException;
 import com.workout.backend.service.exceptions.ModelNotFoundException;
 
 import org.springframework.transaction.annotation.Transactional;
@@ -60,10 +61,44 @@ public class AthleteGroupService
         Long ownerId
     )
     {
-        AthleteGroup athleteGroup = this.athleteGroupRepository.findByIdAndOwnerId(id, ownerId)
-            .orElseThrow(() -> new ModelNotFoundException(AthleteGroup.class, id));
-        
+        return AthleteGroupResponse.from(this.findOwned(id, ownerId));
+    }
+
+    @Transactional
+    public AthleteGroupResponse update(
+        Long id,
+        Long ownerId,
+        AthleteGroupRequest request
+    )
+    {
+        AthleteGroup athleteGroup = this.findOwned(id, ownerId);
+
+        athleteGroup.setName(request.name());
+        athleteGroup.setDescription(request.description());
+        athleteGroup.setActiveSchedule(this.resolveSchedule(request.scheduleId(), ownerId));
+
         return AthleteGroupResponse.from(athleteGroup);
+    }
+
+    @Transactional
+    public void delete(
+        Long id,
+        Long ownerId
+    )
+    {
+        AthleteGroup athleteGroup = this.findOwned(id, ownerId);
+
+        if (!athleteGroup.getAthletes().isEmpty())
+        {
+            List<String> athleteNames = athleteGroup.getAthletes()
+                .stream()
+                .map(User::getDisplayName)
+                .toList();
+
+            throw new ModelInUseException(AthleteGroup.class, id, "athletes", athleteNames);
+        }
+
+        this.athleteGroupRepository.delete(athleteGroup);
     }
 
     @Transactional
@@ -77,6 +112,15 @@ public class AthleteGroupService
             .stream()
             .map(AthleteGroupResponse::from)
             .toList();
+    }
+
+    private AthleteGroup findOwned(
+        Long id,
+        Long ownerId
+    )
+    {
+        return this.athleteGroupRepository.findByIdAndOwnerId(id, ownerId)
+            .orElseThrow(() -> new ModelNotFoundException(AthleteGroup.class, id));
     }
 
     private Schedule resolveSchedule(
