@@ -1,15 +1,22 @@
 package com.workout.backend.controller.coach;
 
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.workout.backend.dto.athlete.AthleteResponse;
+import com.workout.backend.dto.exercise.AthleteExerciseAveragedProgressResponse;
 import com.workout.backend.security.CoachOnly;
 import com.workout.backend.security.CurrentUserId;
 import com.workout.backend.service.AthleteGroupService;
+import com.workout.backend.service.ExerciseService;
+import com.workout.backend.service.UserService;
 
 @RestController
 @RequestMapping("/api/coach/athletes")
@@ -17,12 +24,18 @@ import com.workout.backend.service.AthleteGroupService;
 public class CoachAthleteController
 {
     private final AthleteGroupService athleteGroupService;
+    private final ExerciseService exerciseService;
+    private final UserService userService;
 
     public CoachAthleteController(
-        AthleteGroupService athleteGroupService
+        AthleteGroupService athleteGroupService,
+        ExerciseService exerciseService,
+        UserService userService
     )
     {
         this.athleteGroupService = athleteGroupService;
+        this.exerciseService = exerciseService;
+        this.userService = userService;
     }
 
     @DeleteMapping("/{id}/group")
@@ -33,5 +46,32 @@ public class CoachAthleteController
     )
     {
         this.athleteGroupService.removeAthlete(id, userId);
+    }
+
+    @GetMapping
+    public List<AthleteResponse> listAthletes(
+        @CurrentUserId Long userId
+    )
+    {
+        return this.userService.getAthleteResponses(userId);
+    }
+
+    @GetMapping("/{groupId}")
+    public List<AthleteResponse> listAthletesFromGroup(
+        @PathVariable Long groupId,
+        @CurrentUserId Long userId
+    )
+    {
+        return this.userService.getAthleteResponses(userId, groupId);
+    }
+
+    @GetMapping("/{athleteId}/progress/{exerciseName}")
+    public List<AthleteExerciseAveragedProgressResponse> listAthleteExerciseProgress(
+        @PathVariable Long athleteId,
+        @PathVariable String exerciseName,
+        @CurrentUserId Long userId
+    )
+    {
+        return this.exerciseService.getAthleteExerciseProgressResponses(athleteId, exerciseName, userId);
     }
 }

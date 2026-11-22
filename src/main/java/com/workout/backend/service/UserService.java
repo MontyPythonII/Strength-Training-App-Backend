@@ -1,18 +1,21 @@
 package com.workout.backend.service;
 
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import com.workout.backend.dto.athlete.AthleteResponse;
 import com.workout.backend.model.groups.AthleteGroup;
 import com.workout.backend.model.users.User;
 import com.workout.backend.repository.AthleteGroupRepository;
 import com.workout.backend.repository.UserRepository;
 import com.workout.backend.service.exceptions.EmailAlreadyRegisteredException;
 import com.workout.backend.service.exceptions.InvalidInviteCodeException;
+import com.workout.backend.service.exceptions.ModelNotFoundException;
 
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +35,59 @@ public class UserService
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.athleteGroupRepository = athleteGroupRepository;
+    }
+
+    @Transactional
+    public User getAthlete(
+        Long athleteId,
+        Long coachId
+    )
+    {
+        return this.userRepository.findByIdAndCoachId(athleteId, coachId)
+            .orElseThrow(() -> new ModelNotFoundException(User.class, athleteId));
+    }
+
+    @Transactional
+    public List<User> getAthlete(
+        Long coachId
+    )
+    {
+        return this.userRepository.findByCoachId(coachId);
+    }
+
+    @Transactional 
+    public AthleteResponse getAthleteResponse(
+        Long athleteId,
+        Long coachId
+    )
+    {
+        return AthleteResponse.from(
+            this.userRepository.findByIdAndCoachId(athleteId, coachId)
+                .orElseThrow(() -> new ModelNotFoundException(User.class, athleteId))
+        );
+    }
+
+    @Transactional
+    public List<AthleteResponse> getAthleteResponses(
+        Long coachId
+    )
+    {
+        return this.userRepository.findByCoachId(coachId)
+            .stream()
+            .map(AthleteResponse::from)
+            .toList();
+    }
+
+    @Transactional
+    public List<AthleteResponse> getAthleteResponses(
+        Long coachId,
+        Long groupId
+    )
+    {
+        return this.userRepository.findByCoachIdAndAthleteGroupId(coachId, groupId)
+            .stream()
+            .map(AthleteResponse::from)
+            .toList();
     }
 
     @Transactional

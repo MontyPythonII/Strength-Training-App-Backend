@@ -6,11 +6,14 @@ import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
+import com.workout.backend.dto.exercise.AthleteExerciseAveragedProgressResponse;
 import com.workout.backend.dto.exercise.ExerciseRequest;
 import com.workout.backend.dto.exercise.ExerciseResponse;
+import com.workout.backend.model.exercises.CompletedExercise;
 import com.workout.backend.model.exercises.Exercise;
 import com.workout.backend.model.routines.Routine;
 import com.workout.backend.model.users.User;
+import com.workout.backend.repository.CompletedExerciseRepository;
 import com.workout.backend.repository.ExerciseRepository;
 import com.workout.backend.repository.UserRepository;
 import com.workout.backend.service.exceptions.DuplicateExerciseNameException;
@@ -22,16 +25,22 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ExerciseService
 {
-    public final UserRepository userRepository;
-    public final ExerciseRepository exerciseRepository;
+    private final UserRepository userRepository;
+    private final UserService userService;
+    private final ExerciseRepository exerciseRepository;
+    private final CompletedExerciseRepository completedExerciseRepository;
 
     public ExerciseService(
         UserRepository userRepository,
-        ExerciseRepository exerciseRepository
+        UserService userService,
+        ExerciseRepository exerciseRepository,
+        CompletedExerciseRepository completedExerciseRepository
     )
     {
         this.userRepository = userRepository;
+        this.userService = userService;
         this.exerciseRepository = exerciseRepository;
+        this.completedExerciseRepository = completedExerciseRepository;
     }
 
     @Transactional
@@ -117,6 +126,23 @@ public class ExerciseService
         }
 
         this.exerciseRepository.delete(exercise);
+    }
+
+    @Transactional
+    public List<AthleteExerciseAveragedProgressResponse> getAthleteExerciseProgressResponses(
+        Long athleteId,
+        String exerciseName,
+        Long coachId
+    )
+    {
+        this.userService.getAthlete(athleteId, coachId);
+
+        List<CompletedExercise> exercises = this.completedExerciseRepository.findByOwnerIdAndName(athleteId, exerciseName);
+
+        return exercises
+            .stream()
+            .map(AthleteExerciseAveragedProgressResponse::from)
+            .toList();
     }
 
     // Flushed so new sets get their ids before the response is built, and so a duplicate name from a concurrent request fails here where it can be turned into a 409
