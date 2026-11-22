@@ -2,6 +2,8 @@ package com.workout.backend.service;
 
 import java.util.List;
 
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import com.workout.backend.dto.exercise.ExerciseRequest;
@@ -11,6 +13,7 @@ import com.workout.backend.model.routines.Routine;
 import com.workout.backend.model.users.User;
 import com.workout.backend.repository.ExerciseRepository;
 import com.workout.backend.repository.UserRepository;
+import com.workout.backend.service.exceptions.DuplicateExerciseNameException;
 import com.workout.backend.service.exceptions.ModelInUseException;
 import com.workout.backend.service.exceptions.ModelNotFoundException;
 
@@ -37,12 +40,17 @@ public class ExerciseService
         ExerciseRequest request
     )
     {
+        if (this.exerciseRepository.existsByOwnerIdAndNameIgnoreCase(ownerId, request.name()))
+        {
+            throw new DuplicateExerciseNameException(request.name());
+        }
+
         User owner = this.userRepository.getReferenceById(ownerId);
 
         Exercise exercise = request.toEntity();
         exercise.setOwner(owner);
 
-        return ExerciseResponse.from(this.exerciseRepository.save(exercise));
+        return ExerciseResponse.from(this.saveUniquelyNamed(exercise));
     }
 
     @Transactional(readOnly = true)
@@ -76,14 +84,18 @@ public class ExerciseService
     {
         Exercise exercise = this.findOwned(ownerId, exerciseId);
 
+        if (this.exerciseRepository.existsByOwnerIdAndNameIgnoreCaseAndIdNot(ownerId, request.name(), exerciseId))
+        {
+            throw new DuplicateExerciseNameException(request.name());
+        }
+
         // IDENTITY ids make Hibernate insert new sets the moment they're cascaded, ahead of the orphan deletes, so the old sets have to be gone first or set_number collides
         exercise.getSets().clear();
         this.exerciseRepository.flush();
 
         request.applyTo(exercise);
 
-        // Flushed so the replacement sets get their ids before they go into the response
-        return ExerciseResponse.from(this.exerciseRepository.saveAndFlush(exercise));
+        return ExerciseResponse.from(this.saveUniquelyNamed(exercise));
     }
 
     @Transactional
@@ -105,6 +117,25 @@ public class ExerciseService
         }
 
         this.exerciseRepository.delete(exercise);
+    }
+
+    // Flushed so new sets get their ids before the response is built, and so a duplicate name from a concurrent request fails here where it can be turned into a 409
+    private Exercise saveUniquelyNamed(Exercise exercise)
+    {
+        try
+        {
+            return this.exerciseRepository.saveAndFlush(exercise);
+        }
+        catch (DataIntegrityViolationException exception)
+        {
+            if (exception.getCause() instanceof ConstraintViolationException violation
+                && "uq_exercise_owner_name".equals(violation.getConstraintName()))
+            {
+                throw new DuplicateExerciseNameException(exercise.getName());
+            }
+
+            throw exception;
+        }
     }
 
     private Exercise findOwned(

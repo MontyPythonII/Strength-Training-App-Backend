@@ -23,6 +23,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import tools.jackson.core.JacksonException.Reference;
 import tools.jackson.core.exc.StreamReadException;
 import tools.jackson.databind.exc.InvalidFormatException;
+import com.workout.backend.service.exceptions.DuplicateExerciseNameException;
 import com.workout.backend.service.exceptions.EmailAlreadyRegisteredException;
 import com.workout.backend.service.exceptions.InvalidInviteCodeException;
 import com.workout.backend.service.exceptions.ModelInUseException;
@@ -74,6 +75,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler
 
     @ExceptionHandler(EmailAlreadyRegisteredException.class)
     public ProblemDetail handleDuplicateEmail(EmailAlreadyRegisteredException exception)
+    {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+    }
+
+    @ExceptionHandler(DuplicateExerciseNameException.class)
+    public ProblemDetail handleDuplicateExerciseName(DuplicateExerciseNameException exception)
     {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
     }

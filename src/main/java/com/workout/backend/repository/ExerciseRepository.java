@@ -17,4 +17,9 @@ public interface ExerciseRepository extends JpaRepository<Exercise, Long>
 
     List<Exercise> findByOwnerIdAndIdIn(long ownerId, Collection<Long> ids);
 
+    boolean existsByOwnerIdAndNameIgnoreCase(long ownerId, String name);
+
+    // Skips the exercise being edited so saving it without changing the name still works
+    boolean existsByOwnerIdAndNameIgnoreCaseAndIdNot(long ownerId, String name, long id);
+
 }
