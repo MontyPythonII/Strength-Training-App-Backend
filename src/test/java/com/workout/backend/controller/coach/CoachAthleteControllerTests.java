@@ -207,6 +207,59 @@ class CoachAthleteControllerTests
             .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void completedReturnsEachLoggedSetForOwnAthlete() throws Exception
+    {
+        this.mockMvc.perform(get("/api/coach/athletes/{athleteId}/completed/{exerciseName}", this.athleteId, EXERCISE_NAME)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].name").value(EXERCISE_NAME))
+            .andExpect(jsonPath("$[0].measureType").value("REPS"))
+            .andExpect(jsonPath("$[0].barbellExercise").value(true))
+            .andExpect(jsonPath("$[0].sets.length()").value(2))
+            .andExpect(jsonPath("$[0].sets[0].setNumber").value(1))
+            .andExpect(jsonPath("$[0].sets[0].weight").value(100))
+            .andExpect(jsonPath("$[0].sets[0].reps").value(5))
+            .andExpect(jsonPath("$[0].sets[1].setNumber").value(2))
+            .andExpect(jsonPath("$[0].sets[1].weight").value(110))
+            .andExpect(jsonPath("$[0].sets[1].reps").value(3));
+    }
+
+    @Test
+    void completedReturnsEmptyListForExerciseNeverLogged() throws Exception
+    {
+        this.mockMvc.perform(get("/api/coach/athletes/{athleteId}/completed/{exerciseName}", this.athleteId, "Deadlift")
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void completedReturnsNotFoundForAnotherCoachsAthlete() throws Exception
+    {
+        String otherCoachToken = this.registerAndLoginOtherCoach();
+
+        this.mockMvc.perform(get("/api/coach/athletes/{athleteId}/completed/{exerciseName}", this.athleteId, EXERCISE_NAME)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(otherCoachToken)))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void completedReturnsForbiddenForAthleteToken() throws Exception
+    {
+        this.mockMvc.perform(get("/api/coach/athletes/{athleteId}/completed/{exerciseName}", this.athleteId, EXERCISE_NAME)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.athleteToken)))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void completedReturnsUnauthorizedWithoutToken() throws Exception
+    {
+        this.mockMvc.perform(get("/api/coach/athletes/{athleteId}/completed/{exerciseName}", this.athleteId, EXERCISE_NAME))
+            .andExpect(status().isUnauthorized());
+    }
+
     private void registerCoach(String email) throws Exception
     {
         String body = """

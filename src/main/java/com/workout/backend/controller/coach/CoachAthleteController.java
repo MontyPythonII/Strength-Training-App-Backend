@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.workout.backend.dto.athlete.AthleteResponse;
 import com.workout.backend.dto.exercise.AthleteExerciseAveragedProgressResponse;
+import com.workout.backend.dto.exercise.CompletedExerciseResponse;
 import com.workout.backend.security.CoachOnly;
 import com.workout.backend.security.CurrentUserId;
 import com.workout.backend.service.AthleteGroupService;
@@ -73,5 +74,15 @@ public class CoachAthleteController
     )
     {
         return this.exerciseService.getAthleteExerciseProgressResponses(athleteId, exerciseName, userId);
+    }
+
+    @GetMapping("/{athleteId}/completed/{exerciseName}")
+    public List<CompletedExerciseResponse> listCompletedExerciseResponses(
+        @PathVariable Long athleteId,
+        @PathVariable String exerciseName,
+        @CurrentUserId Long userId
+    )
+    {
+        return this.exerciseService.getCompletedExerciseResponses(athleteId, exerciseName, userId);
     }
 }

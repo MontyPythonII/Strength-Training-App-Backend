@@ -5,8 +5,10 @@ import java.util.List;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.workout.backend.dto.exercise.AthleteExerciseAveragedProgressResponse;
+import com.workout.backend.dto.exercise.CompletedExerciseResponse;
 import com.workout.backend.dto.exercise.ExerciseRequest;
 import com.workout.backend.dto.exercise.ExerciseResponse;
 import com.workout.backend.model.exercises.CompletedExercise;
@@ -19,8 +21,6 @@ import com.workout.backend.repository.UserRepository;
 import com.workout.backend.service.exceptions.DuplicateExerciseNameException;
 import com.workout.backend.service.exceptions.ModelInUseException;
 import com.workout.backend.service.exceptions.ModelNotFoundException;
-
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ExerciseService
@@ -135,6 +135,7 @@ public class ExerciseService
         Long coachId
     )
     {
+        // Check if the coach can access the athlete
         this.userService.getAthlete(athleteId, coachId);
 
         List<CompletedExercise> exercises = this.completedExerciseRepository.findByOwnerIdAndName(athleteId, exerciseName);
@@ -142,6 +143,24 @@ public class ExerciseService
         return exercises
             .stream()
             .map(AthleteExerciseAveragedProgressResponse::from)
+            .toList();
+    }
+
+    @Transactional
+    public List<CompletedExerciseResponse> getCompletedExerciseResponses(
+        Long athleteId,
+        String exerciseName,
+        Long coachId
+    )
+    {
+        // Check if the coach can access the athlete
+        this.userService.getAthlete(athleteId, coachId);
+
+        List<CompletedExercise> exercises = this.completedExerciseRepository.findByOwnerIdAndName(athleteId, exerciseName);
+
+        return exercises
+            .stream()
+            .map(CompletedExerciseResponse::from)
             .toList();
     }
 
