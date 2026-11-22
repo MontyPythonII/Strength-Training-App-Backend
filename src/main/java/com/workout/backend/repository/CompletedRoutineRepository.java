@@ -8,5 +8,5 @@ import com.workout.backend.model.routines.CompletedRoutine;
 
 public interface CompletedRoutineRepository extends JpaRepository<CompletedRoutine, Long>
 {
-    boolean existsByAthleteIdAndCompletedOn(Long athleteId, LocalDate completedOn);
+    boolean existsByAthleteIdAndCompletedOn(long athleteId, LocalDate completedOn);
 }

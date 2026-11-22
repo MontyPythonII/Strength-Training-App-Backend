@@ -10,9 +10,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface AthleteGroupRepository extends JpaRepository<AthleteGroup, Long>
 {
-    Optional<AthleteGroup> findByIdAndOwnerId(Long id, Long ownerId);
+    Optional<AthleteGroup> findByIdAndOwnerId(long id, long ownerId);
 
-    List<AthleteGroup> findByOwnerId(Long ownerId);
+    List<AthleteGroup> findByOwnerId(long ownerId);
 
     Optional<AthleteGroup> findByInviteCode(UUID inviteCode);
 }

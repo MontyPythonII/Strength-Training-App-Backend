@@ -8,5 +8,5 @@ import com.workout.backend.model.exercises.ExerciseSet;
 
 public interface ExerciseSetRepository extends JpaRepository<ExerciseSet, Long>
 {
-    List<ExerciseSet> findByExerciseId(Long id);
+    List<ExerciseSet> findByExerciseId(long id);
 }

@@ -9,7 +9,7 @@ import com.workout.backend.model.routines.Routine;
 
 public interface RoutineRepository extends JpaRepository<Routine, Long>
 {
-    Optional<Routine> findByIdAndOwnerId(Long id, Long ownerId);
+    Optional<Routine> findByIdAndOwnerId(long id, long ownerId);
 
-    List<Routine> findByOwnerId(Long ownerId);
+    List<Routine> findByOwnerId(long ownerId);
 }

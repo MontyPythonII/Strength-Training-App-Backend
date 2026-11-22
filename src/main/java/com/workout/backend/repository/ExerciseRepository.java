@@ -10,11 +10,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ExerciseRepository extends JpaRepository<Exercise, Long>
 {
-    Optional<Exercise> findByIdAndOwnerId(Long id, Long ownerId);
+    Optional<Exercise> findByIdAndOwnerId(long id, long ownerId);
 
-    List<Exercise> findByOwnerId(Long ownerId);
+    List<Exercise> findByOwnerId(long ownerId);
 
 
-    List<Exercise> findByOwnerIdAndIdIn(Long ownerId, Collection<Long> ids);
+    List<Exercise> findByOwnerIdAndIdIn(long ownerId, Collection<Long> ids);
 
 }

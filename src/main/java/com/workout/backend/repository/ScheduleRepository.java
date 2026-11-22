@@ -9,7 +9,7 @@ import com.workout.backend.model.schedules.Schedule;
 
 public interface ScheduleRepository extends JpaRepository<Schedule, Long>
 {
-    Optional<Schedule> findByIdAndOwnerId(Long id, Long ownerId);
+    Optional<Schedule> findByIdAndOwnerId(long id, long ownerId);
 
-    List<Schedule> findByOwnerId(Long ownerId);
+    List<Schedule> findByOwnerId(long ownerId);
 }
