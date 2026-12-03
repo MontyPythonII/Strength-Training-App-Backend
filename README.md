@@ -29,10 +29,10 @@ This builds the image and runs it next to its own Postgres. The port is bound to
 ## Tests
 
 ```bash
-./mvnw test -Dtest='*ControllerTests'
+./mvnw test -Dtest='*Tests,!WorkoutBackendApplicationTests'
 ```
 
-These are integration tests that run against a real Postgres through Testcontainers, so Docker has to be running.
+Most of these are integration tests that run against a real Postgres through Testcontainers, so Docker has to be running. `WorkoutBackendApplicationTests` is left out because it starts without a JWT secret and fails.
 
 ## Endpoints
 

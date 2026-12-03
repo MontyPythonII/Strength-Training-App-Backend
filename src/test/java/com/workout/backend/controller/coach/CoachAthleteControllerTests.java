@@ -3,41 +3,24 @@ package com.workout.backend.controller.coach;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
 import java.time.ZoneOffset;
-import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
 
 import com.jayway.jsonpath.JsonPath;
-import com.workout.backend.TestcontainersConfiguration;
+import com.workout.backend.support.ApiIntegrationTest;
 
 /**
  * Integration tests for the coach athlete endpoints: listing athletes, listing a group's athletes and reading an athlete's or a group's exercise progress. Data is built through the real API so each test covers the whole flow from sign-up to the response.
  */
-@SpringBootTest(properties = "app.jwt.secret=test-secret-that-is-at-least-32-bytes-long")
-@AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
-class CoachAthleteControllerTests
+class CoachAthleteControllerTests extends ApiIntegrationTest
 {
-    private static final String PASSWORD = "password123";
-    private static final String EXERCISE_NAME = "Back Squat";
-
-    @Autowired
-    private MockMvc mockMvc;
-
     private String coachToken;
     private String athleteToken;
     private String athleteEmail;
@@ -52,20 +35,18 @@ class CoachAthleteControllerTests
     @BeforeEach
     void setUp() throws Exception
     {
-        String coachEmail = this.uniqueEmail("coach");
-        this.registerCoach(coachEmail);
-        this.coachToken = this.login(coachEmail);
+        CoachSetup coach = this.createCoachWithGroup();
+        this.coachToken = coach.token();
+        this.exerciseId = coach.exerciseId();
+        this.routineId = coach.routineId();
+        this.scheduleId = coach.scheduleId();
+        this.groupId = coach.groupId();
+        this.inviteCode = coach.inviteCode();
 
-        this.exerciseId = this.createExercise(this.coachToken, EXERCISE_NAME);
-        this.routineId = this.createRoutine(this.coachToken, this.exerciseId);
-        this.scheduleId = this.createEveryDaySchedule(this.coachToken, this.routineId);
-        String group = this.createGroup(this.coachToken, "Test Group", this.scheduleId);
-        this.groupId = this.readId(group);
-        this.inviteCode = JsonPath.read(group, "$.inviteCode");
-
-        this.athleteEmail = this.uniqueEmail("athlete");
-        this.athleteId = this.registerAthlete(this.inviteCode, this.athleteEmail);
-        this.athleteToken = this.login(this.athleteEmail);
+        AthleteLogin athlete = this.registerAndLoginAthlete(this.inviteCode);
+        this.athleteId = athlete.id();
+        this.athleteEmail = athlete.email();
+        this.athleteToken = athlete.token();
 
         this.completeWorkout(this.athleteToken, this.routineId, this.exerciseId, "{\"weight\": 100, \"reps\": 5}, {\"weight\": 110, \"reps\": 3}", "UTC");
     }
@@ -468,98 +449,18 @@ class CoachAthleteControllerTests
             .andExpect(status().isUnauthorized());
     }
 
-    private void registerCoach(String email) throws Exception
-    {
-        String body = """
-            {"email": "%s", "displayName": "Test Coach", "password": "%s"}
-            """.formatted(email, PASSWORD);
 
-        this.postJson("/api/auth/coach/register", null, body);
-    }
 
-    private long registerAthlete(String inviteCode, String email) throws Exception
-    {
-        String body = """
-            {"inviteCode": "%s", "email": "%s", "displayName": "Test Athlete", "password": "%s"}
-            """.formatted(inviteCode, email, PASSWORD);
 
-        return this.readId(this.postJson("/api/auth/athlete/register", null, body));
-    }
 
-    private String login(String email) throws Exception
-    {
-        String body = """
-            {"email": "%s", "password": "%s"}
-            """.formatted(email, PASSWORD);
 
-        String response = this.mockMvc.perform(post("/api/auth/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(body))
-            .andExpect(status().isOk())
-            .andReturn()
-            .getResponse()
-            .getContentAsString();
 
-        return JsonPath.read(response, "$.accessToken");
-    }
 
-    private long createExercise(String token, String name) throws Exception
-    {
-        String body = """
-            {
-                "name": "%s",
-                "description": "Test exercise",
-                "barbellExercise": true,
-                "measureType": "REPS",
-                "sets": [{"weight": 100, "reps": 5}]
-            }
-            """.formatted(name);
 
-        return this.readId(this.postJson("/api/coach/exercises", token, body));
-    }
 
-    private long createRoutine(String token, long exerciseId) throws Exception
-    {
-        String body = """
-            {"name": "Leg Day", "description": "Test routine", "exerciseIds": [%d]}
-            """.formatted(exerciseId);
 
-        return this.readId(this.postJson("/api/coach/routines", token, body));
-    }
 
-    // Same routine on every day so completing it works no matter which day the test runs
-    private long createEveryDaySchedule(String token, long routineId) throws Exception
-    {
-        String body = """
-            {
-                "name": "Every Day",
-                "description": "Test schedule",
-                "routineIdsByDay": {
-                    "MONDAY": %1$d, "TUESDAY": %1$d, "WEDNESDAY": %1$d, "THURSDAY": %1$d,
-                    "FRIDAY": %1$d, "SATURDAY": %1$d, "SUNDAY": %1$d
-                }
-            }
-            """.formatted(routineId);
 
-        return this.readId(this.postJson("/api/coach/schedules", token, body));
-    }
-
-    // Returns the raw group JSON because callers need both the id and the invite code
-    private String createGroup(String token, String name, Long scheduleId) throws Exception
-    {
-        String body = """
-            {"name": "%s", "description": "Test group", "scheduleId": %s}
-            """.formatted(name, scheduleId);
-
-        return this.postJson("/api/coach/athlete-groups", token, body);
-    }
-
-    private String registerAndLoginOtherCoach() throws Exception
-    {
-        String email = this.uniqueEmail("other-coach");
-        this.registerCoach(email);
-        return this.login(email);
-    }
 
     // A second athlete in the same group logging on the same day as the setUp athlete, so group tests have more than one athlete's sets to combine in one entry
     private void addSecondAthleteWorkout() throws Exception
@@ -600,62 +501,5 @@ class CoachAthleteControllerTests
     private String timeZoneOn(LocalDate day)
     {
         return LocalDate.now(ZoneOffset.UTC).equals(day) ? "UTC" : "-12:00";
-    }
-
-    // setsJson is the inside of the completedSets array, so each test can log whatever weights it needs
-    private void completeWorkout(String token, long routineId, long exerciseId, String setsJson, String timeZone) throws Exception
-    {
-        String body = """
-            {
-                "routineId": %d,
-                "completedExercises": [
-                    {
-                        "exerciseId": %d,
-                        "completedSets": [%s]
-                    }
-                ]
-            }
-            """.formatted(routineId, exerciseId, setsJson);
-
-        this.mockMvc.perform(post("/api/athlete/routines/complete")
-                .header(HttpHeaders.AUTHORIZATION, this.bearer(token))
-                .header("X-Time-Zone", timeZone)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(body))
-            .andExpect(status().isCreated());
-    }
-
-    private String postJson(String url, String token, String body) throws Exception
-    {
-        var request = post(url)
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(body);
-
-        if (token != null)
-        {
-            request.header(HttpHeaders.AUTHORIZATION, this.bearer(token));
-        }
-
-        return this.mockMvc.perform(request)
-            .andExpect(status().isCreated())
-            .andReturn()
-            .getResponse()
-            .getContentAsString();
-    }
-
-    private long readId(String json)
-    {
-        Number id = JsonPath.read(json, "$.id");
-        return id.longValue();
-    }
-
-    private String bearer(String token)
-    {
-        return "Bearer " + token;
-    }
-
-    private String uniqueEmail(String prefix)
-    {
-        return prefix + "-" + UUID.randomUUID() + "@test.com";
     }
 }
