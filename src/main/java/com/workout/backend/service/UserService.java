@@ -14,6 +14,7 @@ import com.workout.backend.model.users.User;
 import com.workout.backend.repository.AthleteGroupRepository;
 import com.workout.backend.repository.UserRepository;
 import com.workout.backend.service.exceptions.EmailAlreadyRegisteredException;
+import com.workout.backend.service.exceptions.IncorrectPasswordException;
 import com.workout.backend.service.exceptions.InvalidInviteCodeException;
 import com.workout.backend.service.exceptions.ModelNotFoundException;
 
@@ -142,6 +143,24 @@ public class UserService
             .orElseThrow(() -> new BadCredentialsException("No account for token subject " + id));
     }
 
+
+    // Tokens issued before the change stay valid until they expire, since they're stateless and nothing tracks them
+    @Transactional
+    public void changePassword(
+        Long userId,
+        String currentPassword,
+        String newPassword
+    )
+    {
+        User user = this.getAuthenticatedUser(userId);
+
+        if (!this.passwordMatched(user, currentPassword))
+        {
+            throw new IncorrectPasswordException();
+        }
+
+        user.setPasswordHash(this.passwordEncoder.encode(newPassword));
+    }
 
     private void ensureEmailAvailable(String email)
     {

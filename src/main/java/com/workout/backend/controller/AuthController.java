@@ -5,11 +5,13 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.workout.backend.dto.auth.ChangePasswordRequest;
 import com.workout.backend.dto.auth.LoginRequest;
 import com.workout.backend.dto.auth.RegisterAthleteRequest;
 import com.workout.backend.dto.auth.RegisterCoachRequest;
@@ -23,7 +25,7 @@ import com.workout.backend.service.UserService;
 import jakarta.validation.Valid;
 
 /*
- * Account creation, login, and the signed-in user's own profile. Only /me needs a token.
+ * Account creation, login, and the signed-in user's own profile. Only /me and its sub-routes need a token.
  */
 @RestController
 @RequestMapping("/api/auth")
@@ -83,6 +85,16 @@ public class AuthController
     )
     {
         return UserResponse.from(this.userService.getAuthenticatedUser(userId));
+    }
+
+    @PutMapping("/me/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changePassword(
+        @Valid @RequestBody ChangePasswordRequest request,
+        @CurrentUserId Long userId
+    )
+    {
+        this.userService.changePassword(userId, request.currentPassword(), request.newPassword());
     }
 
 }

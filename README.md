@@ -46,6 +46,7 @@ Everything except register and login needs an `Authorization: Bearer <token>` he
 | POST | `/athlete/register` | needs a group invite code |
 | POST | `/login` | returns the token |
 | GET | `/me` | current user |
+| PUT | `/me/password` | needs the current password. Tokens already issued stay valid until they expire |
 
 **Coach** (`/api/coach`)
 
