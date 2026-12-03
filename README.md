@@ -18,6 +18,8 @@ Spring starts the Postgres container from `compose.yaml` on its own, and Flyway 
 
 `JWT_SECRET` has to be at least 32 characters or the app won't start. `openssl rand -base64 48` works.
 
+If the frontend runs on a different origin than the API, set `CORS_ALLOWED_ORIGINS` to a comma-separated list like `http://localhost:5173`. Left empty, browsers on other origins are refused.
+
 ## Production
 
 ```bash
