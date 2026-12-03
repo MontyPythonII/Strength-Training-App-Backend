@@ -13,10 +13,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.workout.backend.dto.exercise.AthleteExerciseAveragedProgressResponse;
+import com.workout.backend.dto.exercise.AthleteExerciseMaxProgressResponse;
 import com.workout.backend.dto.exercise.CompletedExerciseResponse;
 import com.workout.backend.dto.exercise.ExerciseRequest;
 import com.workout.backend.dto.exercise.ExerciseResponse;
 import com.workout.backend.dto.exercise.GroupExerciseAveragedProgress;
+import com.workout.backend.dto.exercise.GroupExerciseMaxProgress;
 import com.workout.backend.model.exercises.CompletedExercise;
 import com.workout.backend.model.exercises.Exercise;
 import com.workout.backend.model.groups.AthleteGroup;
@@ -158,6 +160,24 @@ public class ExerciseService
     }
 
     @Transactional(readOnly = true)
+    public List<AthleteExerciseMaxProgressResponse> getAthleteExerciseMaxProgressResponses(
+        Long athleteId,
+        String exerciseName,
+        Long coachId
+    )
+    {
+        // Check if the coach can access the athlete
+        this.userService.getAthlete(athleteId, coachId);
+
+        List<CompletedExercise> exercises = this.completedExerciseRepository.findByOwnerIdAndName(athleteId, exerciseName);
+
+        return exercises
+            .stream()
+            .map(AthleteExerciseMaxProgressResponse::from)
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<GroupExerciseAveragedProgress> getGroupExerciseAveragedProgressResponses(
         Long groupId,
         String exerciseName,
@@ -165,6 +185,16 @@ public class ExerciseService
     )
     {
         return this.groupExerciseProgressByDay(groupId, exerciseName, coachId, GroupExerciseAveragedProgress::from);
+    }
+
+    @Transactional(readOnly = true)
+    public List<GroupExerciseMaxProgress> getGroupExerciseMaxProgressResponses(
+        Long groupId,
+        String exerciseName,
+        Long coachId
+    )
+    {
+        return this.groupExerciseProgressByDay(groupId, exerciseName, coachId, GroupExerciseMaxProgress::from);
     }
 
     @Transactional

@@ -216,6 +216,58 @@ class CoachAthleteControllerTests
     }
 
     @Test
+    void returnsMaxProgressForOwnAthlete() throws Exception
+    {
+        this.mockMvc.perform(get("/api/coach/athletes/{athleteId}/progress/{exerciseName}/max", this.athleteId, EXERCISE_NAME)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].exerciseName").value(EXERCISE_NAME))
+            .andExpect(jsonPath("$[0].measureType").value("REPS"))
+            .andExpect(jsonPath("$[0].barbellExercise").value(true))
+            .andExpect(jsonPath("$[0].completedAt").exists())
+            // Sets were 100x5 and 110x3, so the best weight and best reps come from different sets
+            .andExpect(jsonPath("$[0].maxWeight").value(110.0))
+            .andExpect(jsonPath("$[0].maxReps").value(5))
+            .andExpect(jsonPath("$[0].maxDistance").doesNotExist())
+            .andExpect(jsonPath("$[0].maxTimeSeconds").doesNotExist());
+    }
+
+    @Test
+    void maxProgressReturnsEmptyListForExerciseNeverLogged() throws Exception
+    {
+        this.mockMvc.perform(get("/api/coach/athletes/{athleteId}/progress/{exerciseName}/max", this.athleteId, "Deadlift")
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void maxProgressReturnsNotFoundForAnotherCoachsAthlete() throws Exception
+    {
+        String otherCoachToken = this.registerAndLoginOtherCoach();
+
+        this.mockMvc.perform(get("/api/coach/athletes/{athleteId}/progress/{exerciseName}/max", this.athleteId, EXERCISE_NAME)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(otherCoachToken)))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void maxProgressReturnsForbiddenForAthleteToken() throws Exception
+    {
+        this.mockMvc.perform(get("/api/coach/athletes/{athleteId}/progress/{exerciseName}/max", this.athleteId, EXERCISE_NAME)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.athleteToken)))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void maxProgressReturnsUnauthorizedWithoutToken() throws Exception
+    {
+        this.mockMvc.perform(get("/api/coach/athletes/{athleteId}/progress/{exerciseName}/max", this.athleteId, EXERCISE_NAME))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void groupAveragedProgressPoolsEveryAthletesSetsForTheDay() throws Exception
     {
         this.addSecondAthleteWorkout();
@@ -233,6 +285,24 @@ class CoachAthleteControllerTests
             .andExpect(jsonPath("$[0].averagedReps").value(4))
             .andExpect(jsonPath("$[0].averagedDistance").doesNotExist())
             .andExpect(jsonPath("$[0].averagedTimeSeconds").doesNotExist());
+    }
+
+    @Test
+    void groupMaxProgressTakesTheBestValueAcrossAthletes() throws Exception
+    {
+        this.addSecondAthleteWorkout();
+
+        // Best weight comes from the second athlete's 120x4, best reps from the first athlete's 100x5
+        this.mockMvc.perform(get("/api/coach/athlete-groups/{id}/progress/{exerciseName}/max", this.groupId, EXERCISE_NAME)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].exerciseName").value(EXERCISE_NAME))
+            .andExpect(jsonPath("$[0].completedOn").exists())
+            .andExpect(jsonPath("$[0].maxWeight").value(120.0))
+            .andExpect(jsonPath("$[0].maxReps").value(5))
+            .andExpect(jsonPath("$[0].maxDistance").doesNotExist())
+            .andExpect(jsonPath("$[0].maxTimeSeconds").doesNotExist());
     }
 
     @Test
@@ -271,6 +341,12 @@ class CoachAthleteControllerTests
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.length()").value(1))
             .andExpect(jsonPath("$[0].averagedWeight").value(105.0));
+
+        this.mockMvc.perform(get("/api/coach/athlete-groups/{id}/progress/{exerciseName}/max", this.groupId, EXERCISE_NAME)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].maxWeight").value(110.0));
     }
 
     @Test
@@ -282,12 +358,22 @@ class CoachAthleteControllerTests
                 .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.length()").value(0));
+
+        this.mockMvc.perform(get("/api/coach/athlete-groups/{id}/progress/{exerciseName}/max", this.groupId, EXERCISE_NAME)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test
     void groupProgressReturnsEmptyListForExerciseNeverLogged() throws Exception
     {
         this.mockMvc.perform(get("/api/coach/athlete-groups/{id}/progress/{exerciseName}", this.groupId, "Deadlift")
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(0));
+
+        this.mockMvc.perform(get("/api/coach/athlete-groups/{id}/progress/{exerciseName}/max", this.groupId, "Deadlift")
                 .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.length()").value(0));
@@ -301,6 +387,10 @@ class CoachAthleteControllerTests
         this.mockMvc.perform(get("/api/coach/athlete-groups/{id}/progress/{exerciseName}", this.groupId, EXERCISE_NAME)
                 .header(HttpHeaders.AUTHORIZATION, this.bearer(otherCoachToken)))
             .andExpect(status().isNotFound());
+
+        this.mockMvc.perform(get("/api/coach/athlete-groups/{id}/progress/{exerciseName}/max", this.groupId, EXERCISE_NAME)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(otherCoachToken)))
+            .andExpect(status().isNotFound());
     }
 
     @Test
@@ -309,12 +399,19 @@ class CoachAthleteControllerTests
         this.mockMvc.perform(get("/api/coach/athlete-groups/{id}/progress/{exerciseName}", this.groupId, EXERCISE_NAME)
                 .header(HttpHeaders.AUTHORIZATION, this.bearer(this.athleteToken)))
             .andExpect(status().isForbidden());
+
+        this.mockMvc.perform(get("/api/coach/athlete-groups/{id}/progress/{exerciseName}/max", this.groupId, EXERCISE_NAME)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.athleteToken)))
+            .andExpect(status().isForbidden());
     }
 
     @Test
     void groupProgressReturnsUnauthorizedWithoutToken() throws Exception
     {
         this.mockMvc.perform(get("/api/coach/athlete-groups/{id}/progress/{exerciseName}", this.groupId, EXERCISE_NAME))
+            .andExpect(status().isUnauthorized());
+
+        this.mockMvc.perform(get("/api/coach/athlete-groups/{id}/progress/{exerciseName}/max", this.groupId, EXERCISE_NAME))
             .andExpect(status().isUnauthorized());
     }
 

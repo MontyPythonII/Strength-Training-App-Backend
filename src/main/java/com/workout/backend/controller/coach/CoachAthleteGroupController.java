@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.workout.backend.dto.athleteGroup.AthleteGroupRequest;
 import com.workout.backend.dto.athleteGroup.AthleteGroupResponse;
 import com.workout.backend.dto.exercise.GroupExerciseAveragedProgress;
+import com.workout.backend.dto.exercise.GroupExerciseMaxProgress;
 import com.workout.backend.security.CoachOnly;
 import com.workout.backend.security.CurrentUserId;
 import com.workout.backend.service.AthleteGroupService;
@@ -75,6 +76,16 @@ public class CoachAthleteGroupController
     )
     {
         return this.exerciseService.getGroupExerciseAveragedProgressResponses(id, exerciseName, userId);
+    }
+
+    @GetMapping("/{id}/progress/{exerciseName}/max")
+    public List<GroupExerciseMaxProgress> listGroupExerciseMaxProgress(
+        @PathVariable Long id,
+        @PathVariable String exerciseName,
+        @CurrentUserId Long userId
+    )
+    {
+        return this.exerciseService.getGroupExerciseMaxProgressResponses(id, exerciseName, userId);
     }
 
     @PutMapping("/{id}")

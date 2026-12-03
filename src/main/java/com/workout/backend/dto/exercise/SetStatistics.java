@@ -2,6 +2,7 @@ package com.workout.backend.dto.exercise;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.OptionalDouble;
@@ -11,7 +12,7 @@ import com.workout.backend.model.exercises.CompletedExercise;
 import com.workout.backend.model.exercises.CompletedExerciseSet;
 
 /**
- * Set math shared by the progress responses so the athlete and group versions treat missing values and rounding the same way.
+ * Set math shared by the progress responses so the averaged and max versions treat missing values and rounding the same way. Each field is reduced on its own, so a max response can pair the heaviest weight with the highest reps even if they came from different sets.
  */
 final class SetStatistics
 {
@@ -47,6 +48,22 @@ final class SetStatistics
             .average();
 
         return average.isPresent() ? (int) Math.round(average.getAsDouble()) : null;
+    }
+
+    static BigDecimal maxWeight(List<CompletedExerciseSet> sets)
+    {
+        return weights(sets).stream()
+            .max(Comparator.naturalOrder())
+            .orElse(null);
+    }
+
+    static Integer maxInt(List<CompletedExerciseSet> sets, Function<CompletedExerciseSet, Integer> getter)
+    {
+        return sets.stream()
+            .map(getter)
+            .filter(Objects::nonNull)
+            .max(Comparator.naturalOrder())
+            .orElse(null);
     }
 
     private static List<BigDecimal> weights(List<CompletedExerciseSet> sets)
