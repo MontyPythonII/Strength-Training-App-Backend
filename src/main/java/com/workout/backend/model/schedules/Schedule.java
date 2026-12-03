@@ -132,6 +132,23 @@ public class Schedule
         this.endDate = date;
     }
 
+    // Sets both ends together so hasEndDate can never disagree with whether an end date exists
+    public void setDateRange(LocalDate startDate, LocalDate endDate)
+    {
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.hasEndDate = endDate != null;
+    }
+
+    // A missing start or end leaves that side open, so a schedule with no dates runs forever
+    public boolean isActiveOn(LocalDate day)
+    {
+        boolean started = this.startDate == null || !day.isBefore(this.startDate);
+        boolean notEnded = this.endDate == null || !day.isAfter(this.endDate);
+
+        return started && notEnded;
+    }
+
     public void assignRoutine(DayOfWeek day, Routine routine)
     {
         this.routinesByDay.put(day, routine);

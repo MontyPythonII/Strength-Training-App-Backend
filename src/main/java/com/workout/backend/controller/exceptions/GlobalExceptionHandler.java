@@ -31,6 +31,7 @@ import com.workout.backend.service.exceptions.ModelNotFoundException;
 import com.workout.backend.service.exceptions.NoActiveScheduleException;
 import com.workout.backend.service.exceptions.NoRoutineForGivenDayException;
 import com.workout.backend.service.exceptions.RoutineAlreadyCompletedException;
+import com.workout.backend.service.exceptions.ScheduleNotActiveException;
 import com.workout.backend.service.exceptions.WrongRoutineForDayException;
 
 /**
@@ -133,6 +134,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
     }
 
+    @ExceptionHandler(ScheduleNotActiveException.class)
+    public ProblemDetail handleScheduleNotActive(ScheduleNotActiveException exception)
+    {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+    }
 
 
     // One field can fail several constraints, so the merge function keeps the first message rather than throwing on a duplicate key.

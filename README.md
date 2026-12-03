@@ -55,7 +55,7 @@ Everything except register and login needs an `Authorization: Bearer <token>` he
 | GET, PUT, DELETE | `/exercises/{id}` | |
 | GET, POST | `/routines` | |
 | GET, PUT, DELETE | `/routines/{id}` | |
-| GET, POST | `/schedules` | maps days of the week to routines |
+| GET, POST | `/schedules` | maps days of the week to routines, with optional inclusive `startDate` and `endDate` |
 | GET, PUT, DELETE | `/schedules/{id}` | |
 | GET, POST | `/athlete-groups` | |
 | GET, PUT, DELETE | `/athlete-groups/{id}` | |
@@ -77,4 +77,4 @@ Everything except register and login needs an `Authorization: Bearer <token>` he
 | GET | `/routines/{day}` | |
 | POST | `/routines/complete` | log today's workout, needs an `X-Time-Zone` header like `America/Chicago` |
 
-An athlete can only log one workout per day.
+An athlete can only log one workout per day, and only while the schedule's dates include that day.

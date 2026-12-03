@@ -53,6 +53,7 @@ public class ScheduleService
             request.description(),
             this.resolveRoutinesByDay(ownerId, request.routineIdsByDay())
         );
+        schedule.setDateRange(request.startDate(), request.endDate());
 
         return ScheduleResponse.from(this.scheduleRepository.save(schedule));
     }
@@ -77,6 +78,7 @@ public class ScheduleService
 
         schedule.setName(request.name());
         schedule.setDescription(request.description());
+        schedule.setDateRange(request.startDate(), request.endDate());
         schedule.replaceRoutines(this.resolveRoutinesByDay(ownerId, request.routineIdsByDay()));
 
         return ScheduleResponse.from(schedule);

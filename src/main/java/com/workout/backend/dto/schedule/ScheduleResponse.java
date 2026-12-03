@@ -1,6 +1,7 @@
 package com.workout.backend.dto.schedule;
 
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -12,6 +13,8 @@ public record ScheduleResponse
     Long id,
     String name,
     String description,
+    LocalDate startDate,
+    LocalDate endDate,
     Map<DayOfWeek, RoutineResponse> routinesByDay
 )
 {
@@ -27,6 +30,8 @@ public record ScheduleResponse
             schedule.getId(),
             schedule.getName(),
             schedule.getDescription(),
+            schedule.getStartDate(),
+            schedule.getEndDate(),
             routineResponses
         );
     }

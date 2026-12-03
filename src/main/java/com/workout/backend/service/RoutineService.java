@@ -34,6 +34,7 @@ import com.workout.backend.service.exceptions.ModelNotFoundException;
 import com.workout.backend.service.exceptions.NoActiveScheduleException;
 import com.workout.backend.service.exceptions.NoRoutineForGivenDayException;
 import com.workout.backend.service.exceptions.RoutineAlreadyCompletedException;
+import com.workout.backend.service.exceptions.ScheduleNotActiveException;
 import com.workout.backend.service.exceptions.WrongRoutineForDayException;
 
 @Service 
@@ -200,8 +201,14 @@ public class RoutineService
         }
 
         LocalDate today = LocalDate.now(timeZone);
+        Schedule schedule = group.getActiveSchedule();
 
-        Routine routine = group.getActiveSchedule().getRoutinesByDay().get(today.getDayOfWeek());
+        if (!schedule.isActiveOn(today))
+        {
+            throw new ScheduleNotActiveException(today);
+        }
+
+        Routine routine = schedule.getRoutinesByDay().get(today.getDayOfWeek());
 
         if (routine == null)
         {
