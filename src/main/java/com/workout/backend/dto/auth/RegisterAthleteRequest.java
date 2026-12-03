@@ -14,4 +14,9 @@ public record RegisterAthleteRequest
     @NotBlank @Size(max = 100) String displayName,
     @NotBlank @Size(min = 8, max = 128) String password
 )
-{}
+{
+    public RegisterAthleteRequest
+    {
+        email = EmailNormalizer.normalize(email);
+    }
+}
