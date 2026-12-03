@@ -81,6 +81,10 @@ Everything except register and login needs an `Authorization: Bearer <token>` he
 | GET | `/routines` | |
 | GET | `/routines/{day}` | |
 | POST | `/routines/complete` | log today's workout, needs an `X-Time-Zone` header like `America/Chicago` |
+| GET | `/completed-routines` | your workouts, newest first |
+| GET | `/progress/{exerciseName}` | |
+| GET | `/progress/{exerciseName}/max` | |
+| GET | `/completed/{exerciseName}` | |
 | POST | `/group/join` | join another of your coach's groups with its invite code |
 
 An athlete can only log one workout per day, and only while the schedule's dates include that day.

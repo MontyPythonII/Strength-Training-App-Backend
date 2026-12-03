@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.hibernate.exception.ConstraintViolationException;
@@ -141,22 +142,26 @@ public class ExerciseService
         this.exerciseRepository.delete(exercise);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public List<AthleteExerciseAveragedProgressResponse> getAthleteExerciseAveragedProgressResponses(
         Long athleteId,
         String exerciseName,
         Long coachId
     )
     {
-        // Check if the coach can access the athlete
-        this.userService.getAthlete(athleteId, coachId);
+        this.ensureCoachesAthlete(athleteId, coachId);
 
-        List<CompletedExercise> exercises = this.completedExerciseRepository.findByOwnerIdAndName(athleteId, exerciseName);
+        return this.getOwnExerciseAveragedProgressResponses(athleteId, exerciseName);
+    }
 
-        return exercises
-            .stream()
-            .map(AthleteExerciseAveragedProgressResponse::from)
-            .toList();
+    // The "own" methods are for athletes reading their own history. The id comes from their token, so there's no coach to check against
+    @Transactional(readOnly = true)
+    public List<AthleteExerciseAveragedProgressResponse> getOwnExerciseAveragedProgressResponses(
+        Long athleteId,
+        String exerciseName
+    )
+    {
+        return this.mapLoggedExercises(athleteId, exerciseName, AthleteExerciseAveragedProgressResponse::from);
     }
 
     @Transactional(readOnly = true)
@@ -166,15 +171,18 @@ public class ExerciseService
         Long coachId
     )
     {
-        // Check if the coach can access the athlete
-        this.userService.getAthlete(athleteId, coachId);
+        this.ensureCoachesAthlete(athleteId, coachId);
 
-        List<CompletedExercise> exercises = this.completedExerciseRepository.findByOwnerIdAndName(athleteId, exerciseName);
+        return this.getOwnExerciseMaxProgressResponses(athleteId, exerciseName);
+    }
 
-        return exercises
-            .stream()
-            .map(AthleteExerciseMaxProgressResponse::from)
-            .toList();
+    @Transactional(readOnly = true)
+    public List<AthleteExerciseMaxProgressResponse> getOwnExerciseMaxProgressResponses(
+        Long athleteId,
+        String exerciseName
+    )
+    {
+        return this.mapLoggedExercises(athleteId, exerciseName, AthleteExerciseMaxProgressResponse::from);
     }
 
     @Transactional(readOnly = true)
@@ -197,21 +205,39 @@ public class ExerciseService
         return this.groupExerciseProgressByDay(groupId, exerciseName, coachId, GroupExerciseMaxProgress::from);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public List<CompletedExerciseResponse> getCompletedExerciseResponses(
         Long athleteId,
         String exerciseName,
         Long coachId
     )
     {
-        // Check if the coach can access the athlete
-        this.userService.getAthlete(athleteId, coachId);
+        this.ensureCoachesAthlete(athleteId, coachId);
 
-        List<CompletedExercise> exercises = this.completedExerciseRepository.findByOwnerIdAndName(athleteId, exerciseName);
+        return this.getOwnCompletedExerciseResponses(athleteId, exerciseName);
+    }
 
-        return exercises
+    @Transactional(readOnly = true)
+    public List<CompletedExerciseResponse> getOwnCompletedExerciseResponses(
+        Long athleteId,
+        String exerciseName
+    )
+    {
+        return this.mapLoggedExercises(athleteId, exerciseName, CompletedExerciseResponse::from);
+    }
+
+
+
+
+    private <T> List<T> mapLoggedExercises(
+        Long athleteId,
+        String exerciseName,
+        Function<CompletedExercise, T> toResponse
+    )
+    {
+        return this.completedExerciseRepository.findByOwnerIdAndName(athleteId, exerciseName)
             .stream()
-            .map(CompletedExerciseResponse::from)
+            .map(toResponse)
             .toList();
     }
 
@@ -223,9 +249,7 @@ public class ExerciseService
         BiFunction<LocalDate, List<CompletedExercise>, T> toProgress
     )
     {
-        // Check if the coach owns the group
-        this.athleteGroupRepository.findByIdAndOwnerId(groupId, coachId)
-            .orElseThrow(() -> new ModelNotFoundException(AthleteGroup.class, groupId));
+        this.ensureOwnsGroup(groupId, coachId);
 
         Map<LocalDate, List<CompletedExercise>> exercisesByDay = this.completedExerciseRepository
             .findByGroupIdAndName(groupId, exerciseName)
@@ -240,6 +264,24 @@ public class ExerciseService
             .stream()
             .map(entry -> toProgress.apply(entry.getKey(), entry.getValue()))
             .toList();
+    }
+
+    // Both checks throw a 404 so a coach can't tell another coach's athlete or group apart from one that doesn't exist
+    private void ensureCoachesAthlete(
+        Long athleteId,
+        Long coachId
+    )
+    {
+        this.userService.getAthlete(athleteId, coachId);
+    }
+
+    private void ensureOwnsGroup(
+        Long groupId,
+        Long coachId
+    )
+    {
+        this.athleteGroupRepository.findByIdAndOwnerId(groupId, coachId)
+            .orElseThrow(() -> new ModelNotFoundException(AthleteGroup.class, groupId));
     }
 
     // Flushed so new sets get their ids before the response is built, and so a duplicate name from a concurrent request fails here where it can be turned into a 409

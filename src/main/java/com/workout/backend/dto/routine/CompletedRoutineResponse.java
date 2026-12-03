@@ -1,6 +1,7 @@
 package com.workout.backend.dto.routine;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 import com.workout.backend.dto.exercise.CompletedExerciseResponse;
@@ -12,6 +13,7 @@ public record CompletedRoutineResponse
     String name,
     String description,
     Instant completedAt,
+    LocalDate completedOn,
     List<CompletedExerciseResponse> exercises
 )
 {
@@ -27,6 +29,7 @@ public record CompletedRoutineResponse
             routine.getName(),
             routine.getDescription(),
             routine.getCompletedAt(),
+            routine.getCompletedOn(),
             exercises
         );
     }
