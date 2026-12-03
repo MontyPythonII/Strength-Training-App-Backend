@@ -15,9 +15,11 @@ import com.workout.backend.dto.athlete.AthleteResponse;
 import com.workout.backend.dto.exercise.AthleteExerciseAveragedProgressResponse;
 import com.workout.backend.dto.exercise.AthleteExerciseMaxProgressResponse;
 import com.workout.backend.dto.exercise.CompletedExerciseResponse;
+import com.workout.backend.dto.routine.CompletedRoutineResponse;
 import com.workout.backend.security.CoachOnly;
 import com.workout.backend.security.CurrentUserId;
 import com.workout.backend.service.AthleteGroupService;
+import com.workout.backend.service.CompletedRoutineService;
 import com.workout.backend.service.ExerciseService;
 import com.workout.backend.service.UserService;
 
@@ -27,16 +29,19 @@ import com.workout.backend.service.UserService;
 public class CoachAthleteController
 {
     private final AthleteGroupService athleteGroupService;
+    private final CompletedRoutineService completedRoutineService;
     private final ExerciseService exerciseService;
     private final UserService userService;
 
     public CoachAthleteController(
         AthleteGroupService athleteGroupService,
+        CompletedRoutineService completedRoutineService,
         ExerciseService exerciseService,
         UserService userService
     )
     {
         this.athleteGroupService = athleteGroupService;
+        this.completedRoutineService = completedRoutineService;
         this.exerciseService = exerciseService;
         this.userService = userService;
     }
@@ -109,5 +114,13 @@ public class CoachAthleteController
     }
 
 
+    @GetMapping("/{athleteId}/completed-routines")
+    public List<CompletedRoutineResponse> listCompletedRoutines(
+        @PathVariable Long athleteId,
+        @CurrentUserId Long userId
+    )
+    {
+        return this.completedRoutineService.getForCoach(athleteId, userId);
+    }
 
 }

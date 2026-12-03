@@ -18,7 +18,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.workout.backend.support.ApiIntegrationTest;
 
 /**
- * Integration tests for the coach athlete endpoints: listing athletes and moving them between groups, and reading an athlete's or a group's exercise progress. Data is built through the real API so each test covers the whole flow from sign-up to the response.
+ * Integration tests for the coach athlete endpoints: listing athletes and moving them between groups, reading an athlete's or a group's exercise progress, and reading an athlete's logged workouts. Data is built through the real API so each test covers the whole flow from sign-up to the response.
  */
 class CoachAthleteControllerTests extends ApiIntegrationTest
 {
@@ -31,6 +31,7 @@ class CoachAthleteControllerTests extends ApiIntegrationTest
     private long routineId;
     private long exerciseId;
     private long scheduleId;
+    private long completedRoutineId;
 
     // Every test gets its own coach and athlete so tests never see each other's rows in the shared container
     @BeforeEach
@@ -49,7 +50,8 @@ class CoachAthleteControllerTests extends ApiIntegrationTest
         this.athleteEmail = athlete.email();
         this.athleteToken = athlete.token();
 
-        this.completeWorkout(this.athleteToken, this.routineId, this.exerciseId, "{\"weight\": 100, \"reps\": 5}, {\"weight\": 110, \"reps\": 3}", "UTC");
+        String log = this.completeWorkout(this.athleteToken, this.routineId, this.exerciseId, "{\"weight\": 100, \"reps\": 5}, {\"weight\": 110, \"reps\": 3}", "UTC");
+        this.completedRoutineId = this.readId(log);
     }
 
     @Test
@@ -519,7 +521,29 @@ class CoachAthleteControllerTests extends ApiIntegrationTest
             .andExpect(status().isForbidden());
     }
 
+    @Test
+    void completedRoutinesListsTheAthletesLogs() throws Exception
+    {
+        this.mockMvc.perform(get("/api/coach/athletes/{athleteId}/completed-routines", this.athleteId)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].id").value(this.completedRoutineId))
+            .andExpect(jsonPath("$[0].name").value("Leg Day"))
+            .andExpect(jsonPath("$[0].completedOn").exists())
+            .andExpect(jsonPath("$[0].exercises[0].name").value(EXERCISE_NAME))
+            .andExpect(jsonPath("$[0].exercises[0].sets.length()").value(2));
+    }
 
+    @Test
+    void completedRoutinesReturnsNotFoundForAnotherCoachsAthlete() throws Exception
+    {
+        String otherCoachToken = this.registerAndLoginOtherCoach();
+
+        this.mockMvc.perform(get("/api/coach/athletes/{athleteId}/completed-routines", this.athleteId)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(otherCoachToken)))
+            .andExpect(status().isNotFound());
+    }
 
 
 

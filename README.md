@@ -63,6 +63,7 @@ Everything except register and login needs an `Authorization: Bearer <token>` he
 | GET, POST | `/athlete-groups` | |
 | GET, PUT, DELETE | `/athlete-groups/{id}` | |
 | POST | `/athlete-groups/{id}/invite-code` | replace the invite code, the old one stops working |
+| GET | `/athlete-groups/{id}/attendance?date=YYYY-MM-DD` | every member with their workout that day, or `null` |
 | GET | `/athlete-groups/{id}/progress/{exerciseName}` | all members' sets averaged per day |
 | GET | `/athlete-groups/{id}/progress/{exerciseName}/max` | best value per day across members |
 | GET | `/athletes` | all of your athletes |
@@ -72,6 +73,7 @@ Everything except register and login needs an `Authorization: Bearer <token>` he
 | GET | `/athletes/{athleteId}/progress/{exerciseName}` | averaged weight/reps per session |
 | GET | `/athletes/{athleteId}/progress/{exerciseName}/max` | best weight/reps per session |
 | GET | `/athletes/{athleteId}/completed/{exerciseName}` | every logged set |
+| GET | `/athletes/{athleteId}/completed-routines` | their workouts, newest first |
 
 **Athlete** (`/api/athlete`)
 

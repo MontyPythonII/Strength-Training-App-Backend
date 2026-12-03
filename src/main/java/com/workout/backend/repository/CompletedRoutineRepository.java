@@ -12,4 +12,6 @@ public interface CompletedRoutineRepository extends JpaRepository<CompletedRouti
     boolean existsByAthleteIdAndCompletedOn(long athleteId, LocalDate completedOn);
 
     List<CompletedRoutine> findByAthleteIdOrderByCompletedOnDesc(long athleteId);
+
+    List<CompletedRoutine> findByAthleteAthleteGroupIdAndCompletedOn(long athleteGroupId, LocalDate completedOn);
 }
