@@ -1,9 +1,11 @@
 package com.workout.backend.service;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import com.workout.backend.dto.athlete.AthleteResponse;
 import com.workout.backend.dto.athleteGroup.AthleteGroupRequest;
 import com.workout.backend.dto.athleteGroup.AthleteGroupResponse;
 import com.workout.backend.model.groups.AthleteGroup;
@@ -12,6 +14,7 @@ import com.workout.backend.model.users.User;
 import com.workout.backend.repository.AthleteGroupRepository;
 import com.workout.backend.repository.ScheduleRepository;
 import com.workout.backend.repository.UserRepository;
+import com.workout.backend.service.exceptions.InvalidInviteCodeException;
 import com.workout.backend.service.exceptions.ModelInUseException;
 import com.workout.backend.service.exceptions.ModelNotFoundException;
 
@@ -119,6 +122,42 @@ public class AthleteGroupService
         }
     }
 
+    // Also how a coach moves an athlete between groups, since the athlete leaves their current group first
+    @Transactional
+    public AthleteResponse assignAthlete(
+        Long athleteId,
+        Long groupId,
+        Long ownerId
+    )
+    {
+        User athlete = this.userRepository.findByIdAndCoachId(athleteId, ownerId)
+            .orElseThrow(() -> new ModelNotFoundException(User.class, athleteId));
+
+        this.moveAthlete(athlete, this.findOwned(groupId, ownerId));
+
+        return AthleteResponse.from(athlete);
+    }
+
+    @Transactional
+    public AthleteGroupResponse join(
+        Long athleteId,
+        UUID inviteCode
+    )
+    {
+        User athlete = this.userRepository.findById(athleteId)
+            .orElseThrow(() -> new ModelNotFoundException(User.class, athleteId));
+
+        // Codes from another coach's groups are rejected like unknown ones. Switching coach would hand the new coach this athlete's history, so it isn't allowed here
+        AthleteGroup athleteGroup = this.athleteGroupRepository.findByInviteCode(inviteCode)
+            .filter(group -> this.isCoachedBy(athlete, group.getOwner()))
+            .orElseThrow(() -> new InvalidInviteCodeException());
+
+        this.moveAthlete(athlete, athleteGroup);
+
+        return AthleteGroupResponse.from(athleteGroup);
+    }
+
+
     @Transactional
     public List<AthleteGroupResponse> get(
         Long ownerId
@@ -139,6 +178,29 @@ public class AthleteGroupService
     {
         return this.athleteGroupRepository.findByIdAndOwnerId(id, ownerId)
             .orElseThrow(() -> new ModelNotFoundException(AthleteGroup.class, id));
+    }
+
+    private void moveAthlete(
+        User athlete,
+        AthleteGroup athleteGroup
+    )
+    {
+        AthleteGroup currentGroup = athlete.getAthleteGroup();
+
+        if (currentGroup != null)
+        {
+            currentGroup.removeAthlete(athlete);
+        }
+
+        athleteGroup.addAthlete(athlete);
+    }
+
+    private boolean isCoachedBy(
+        User athlete,
+        User coach
+    )
+    {
+        return athlete.getCoach() != null && athlete.getCoach().getId().equals(coach.getId());
     }
 
     private Schedule resolveSchedule(

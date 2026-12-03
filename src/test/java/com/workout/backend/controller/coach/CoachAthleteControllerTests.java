@@ -3,6 +3,7 @@ package com.workout.backend.controller.coach;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -17,7 +18,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.workout.backend.support.ApiIntegrationTest;
 
 /**
- * Integration tests for the coach athlete endpoints: listing athletes, listing a group's athletes and reading an athlete's or a group's exercise progress. Data is built through the real API so each test covers the whole flow from sign-up to the response.
+ * Integration tests for the coach athlete endpoints: listing athletes and moving them between groups, and reading an athlete's or a group's exercise progress. Data is built through the real API so each test covers the whole flow from sign-up to the response.
  */
 class CoachAthleteControllerTests extends ApiIntegrationTest
 {
@@ -449,10 +450,74 @@ class CoachAthleteControllerTests extends ApiIntegrationTest
             .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void assignToGroupMovesAthleteIntoAnotherOfTheCoachsGroups() throws Exception
+    {
+        long otherGroupId = this.readId(this.createGroup(this.coachToken, "Other Group", this.scheduleId));
 
+        this.mockMvc.perform(put("/api/coach/athletes/{id}/group/{groupId}", this.athleteId, otherGroupId)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value(this.athleteId))
+            .andExpect(jsonPath("$.athleteGroup.id").value(otherGroupId));
 
+        this.mockMvc.perform(get("/api/coach/athletes/{groupId}", this.groupId)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(0));
+    }
 
+    // Before this endpoint, a removed athlete had no schedule and nothing could put them back in a group
+    @Test
+    void assignToGroupLetsARemovedAthleteLogAgain() throws Exception
+    {
+        AthleteLogin athlete = this.registerAndLoginAthlete(this.inviteCode);
+        this.removeFromGroup(athlete.id());
 
+        this.performCompleteWorkout(athlete.token(), this.routineId, this.exerciseId, PLANNED_SETS_JSON, "UTC")
+            .andExpect(status().isNotFound());
+
+        this.mockMvc.perform(put("/api/coach/athletes/{id}/group/{groupId}", athlete.id(), this.groupId)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(status().isOk());
+
+        this.performCompleteWorkout(athlete.token(), this.routineId, this.exerciseId, PLANNED_SETS_JSON, "UTC")
+            .andExpect(status().isCreated());
+    }
+
+    @Test
+    void assignToGroupReturnsNotFoundForAnotherCoachsGroup() throws Exception
+    {
+        String otherCoachToken = this.registerAndLoginOtherCoach();
+        long theirGroupId = this.readId(this.createGroup(otherCoachToken, "Their Group", null));
+
+        this.mockMvc.perform(put("/api/coach/athletes/{id}/group/{groupId}", this.athleteId, theirGroupId)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(status().isNotFound());
+
+        this.mockMvc.perform(get("/api/coach/athletes")
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(jsonPath("$[0].athleteGroup.id").value(this.groupId));
+    }
+
+    @Test
+    void assignToGroupReturnsNotFoundForAnotherCoachsAthlete() throws Exception
+    {
+        String otherCoachToken = this.registerAndLoginOtherCoach();
+        long theirGroupId = this.readId(this.createGroup(otherCoachToken, "Their Group", null));
+
+        this.mockMvc.perform(put("/api/coach/athletes/{id}/group/{groupId}", this.athleteId, theirGroupId)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(otherCoachToken)))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void assignToGroupReturnsForbiddenForAthleteToken() throws Exception
+    {
+        this.mockMvc.perform(put("/api/coach/athletes/{id}/group/{groupId}", this.athleteId, this.groupId)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.athleteToken)))
+            .andExpect(status().isForbidden());
+    }
 
 
 

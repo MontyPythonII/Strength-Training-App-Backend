@@ -63,6 +63,7 @@ Everything except register and login needs an `Authorization: Bearer <token>` he
 | GET | `/athlete-groups/{id}/progress/{exerciseName}/max` | best value per day across members |
 | GET | `/athletes` | all of your athletes |
 | GET | `/athletes/{groupId}` | athletes in one group |
+| PUT | `/athletes/{id}/group/{groupId}` | put an athlete in one of your groups, moving them if needed |
 | DELETE | `/athletes/{id}/group` | remove an athlete from their group |
 | GET | `/athletes/{athleteId}/progress/{exerciseName}` | averaged weight/reps per session |
 | GET | `/athletes/{athleteId}/progress/{exerciseName}/max` | best weight/reps per session |
@@ -76,5 +77,6 @@ Everything except register and login needs an `Authorization: Bearer <token>` he
 | GET | `/routines` | |
 | GET | `/routines/{day}` | |
 | POST | `/routines/complete` | log today's workout, needs an `X-Time-Zone` header like `America/Chicago` |
+| POST | `/group/join` | join another of your coach's groups with its invite code |
 
 An athlete can only log one workout per day, and only while the schedule's dates include that day.
