@@ -123,6 +123,9 @@ public class CompletedExercise
         completedSet.setCompletedExercise(this);
     }
 
+
+
+
     // Called by CompletedRoutine.addCompletedExercise so the routine link and order are always set together
     public void attachTo(CompletedRoutine completedRoutine, int position)
     {

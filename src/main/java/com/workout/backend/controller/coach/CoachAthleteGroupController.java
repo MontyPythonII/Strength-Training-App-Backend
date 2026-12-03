@@ -68,6 +68,9 @@ public class CoachAthleteGroupController
         return this.athleteGroupService.get(userId);
     }
 
+
+
+
     @GetMapping("/{id}/progress/{exerciseName}")
     public List<GroupExerciseAveragedProgress> listGroupExerciseAveragedProgress(
         @PathVariable Long id,

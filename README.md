@@ -59,10 +59,13 @@ Everything except register and login needs an `Authorization: Bearer <token>` he
 | GET, PUT, DELETE | `/schedules/{id}` | |
 | GET, POST | `/athlete-groups` | |
 | GET, PUT, DELETE | `/athlete-groups/{id}` | |
+| GET | `/athlete-groups/{id}/progress/{exerciseName}` | all members' sets averaged per day |
+| GET | `/athlete-groups/{id}/progress/{exerciseName}/max` | best value per day across members |
 | GET | `/athletes` | all of your athletes |
 | GET | `/athletes/{groupId}` | athletes in one group |
 | DELETE | `/athletes/{id}/group` | remove an athlete from their group |
 | GET | `/athletes/{athleteId}/progress/{exerciseName}` | averaged weight/reps per session |
+| GET | `/athletes/{athleteId}/progress/{exerciseName}/max` | best weight/reps per session |
 | GET | `/athletes/{athleteId}/completed/{exerciseName}` | every logged set |
 
 **Athlete** (`/api/athlete`)

@@ -40,6 +40,7 @@ public class CoachAthleteController
         this.userService = userService;
     }
 
+
     @DeleteMapping("/{id}/group")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removeFromGroup(
@@ -96,4 +97,7 @@ public class CoachAthleteController
     {
         return this.exerciseService.getCompletedExerciseResponses(athleteId, exerciseName, userId);
     }
+
+
+
 }

@@ -133,6 +133,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
     }
 
+
+
     // One field can fail several constraints, so the merge function keeps the first message rather than throwing on a duplicate key.
     private Map<String, String> fieldErrors(MethodArgumentNotValidException exception)
     {
