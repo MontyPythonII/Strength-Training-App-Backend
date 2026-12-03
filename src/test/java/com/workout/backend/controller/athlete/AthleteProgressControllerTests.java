@@ -55,14 +55,16 @@ class AthleteProgressControllerTests extends ApiIntegrationTest
     }
 
     @Test
-    void completedListsOwnSets() throws Exception
+    void completedListsOwnSetsAlongsideThePlan() throws Exception
     {
         this.mockMvc.perform(get("/api/athlete/completed/{exerciseName}", EXERCISE_NAME)
                 .header(HttpHeaders.AUTHORIZATION, this.bearer(this.athlete.token())))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.length()").value(1))
             .andExpect(jsonPath("$[0].sets.length()").value(2))
-            .andExpect(jsonPath("$[0].sets[1].weight").value(110));
+            .andExpect(jsonPath("$[0].sets[1].weight").value(110))
+            .andExpect(jsonPath("$[0].plannedSets[0].weight").value(100))
+            .andExpect(jsonPath("$[0].plannedSets[0].reps").value(5));
     }
 
     @Test

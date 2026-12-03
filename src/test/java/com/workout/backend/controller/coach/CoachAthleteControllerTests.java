@@ -522,7 +522,7 @@ class CoachAthleteControllerTests extends ApiIntegrationTest
     }
 
     @Test
-    void completedRoutinesListsTheAthletesLogs() throws Exception
+    void completedRoutinesListsTheAthletesLogsWithWhatWasPlanned() throws Exception
     {
         this.mockMvc.perform(get("/api/coach/athletes/{athleteId}/completed-routines", this.athleteId)
                 .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
@@ -532,7 +532,11 @@ class CoachAthleteControllerTests extends ApiIntegrationTest
             .andExpect(jsonPath("$[0].name").value("Leg Day"))
             .andExpect(jsonPath("$[0].completedOn").exists())
             .andExpect(jsonPath("$[0].exercises[0].name").value(EXERCISE_NAME))
-            .andExpect(jsonPath("$[0].exercises[0].sets.length()").value(2));
+            .andExpect(jsonPath("$[0].exercises[0].sets.length()").value(2))
+            // The coach planned 100x5 and the athlete did 100x5 then 110x3
+            .andExpect(jsonPath("$[0].exercises[0].plannedSets.length()").value(1))
+            .andExpect(jsonPath("$[0].exercises[0].plannedSets[0].weight").value(100))
+            .andExpect(jsonPath("$[0].exercises[0].plannedSets[0].reps").value(5));
     }
 
     @Test

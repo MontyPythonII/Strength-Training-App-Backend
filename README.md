@@ -74,7 +74,7 @@ Everything except register and login needs an `Authorization: Bearer <token>` he
 | GET | `/athletes/{athleteId}/logged-exercises` | exercise names they have logged |
 | GET | `/athletes/{athleteId}/progress/{exerciseName}` | averaged weight/reps per session |
 | GET | `/athletes/{athleteId}/progress/{exerciseName}/max` | best weight/reps per session |
-| GET | `/athletes/{athleteId}/completed/{exerciseName}` | every logged set |
+| GET | `/athletes/{athleteId}/completed/{exerciseName}` | every logged set, with what was planned |
 | GET | `/athletes/{athleteId}/completed-routines` | their workouts, newest first |
 | DELETE | `/athletes/{athleteId}/completed-routines/{id}` | remove a bad log |
 
@@ -95,4 +95,4 @@ Everything except register and login needs an `Authorization: Bearer <token>` he
 | GET | `/completed/{exerciseName}` | |
 | POST | `/group/join` | join another of your coach's groups with its invite code |
 
-An athlete can only log one workout per day, and only while the schedule's dates include that day. Deleting a log frees the day up again.
+An athlete can only log one workout per day, and only while the schedule's dates include that day. Deleting a log frees the day up again. Each logged exercise keeps a copy of the sets the coach planned at the time, under `plannedSets`. Workouts logged before that was added have none.

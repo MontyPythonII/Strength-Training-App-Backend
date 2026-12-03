@@ -61,6 +61,10 @@ public class CompletedExercise
     @OrderBy("completedAt ASC, setNumber ASC")
     private List<CompletedExerciseSet> completedSets = new ArrayList<>();
 
+    @OneToMany(mappedBy = "completedExercise", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("setNumber ASC")
+    private List<PlannedExerciseSet> plannedSets = new ArrayList<>();
+
     protected CompletedExercise() {}
 
     public CompletedExercise(Exercise exercise)
@@ -70,6 +74,11 @@ public class CompletedExercise
         this.description = exercise.getDescription();
         this.barbellExercise = exercise.isBarbellExercise();
         this.measureType = exercise.getMeasureType();
+
+        for (ExerciseSet set : exercise.getSets())
+        {
+            this.addPlannedSet(PlannedExerciseSet.copyOf(set));
+        }
     }
 
     public Long getId()
@@ -129,7 +138,16 @@ public class CompletedExercise
         this.completedSets.clear();
     }
 
+    public List<PlannedExerciseSet> getPlannedSets()
+    {
+        return Collections.unmodifiableList(this.plannedSets);
+    }
 
+    private void addPlannedSet(PlannedExerciseSet plannedSet)
+    {
+        this.plannedSets.add(plannedSet);
+        plannedSet.setCompletedExercise(this);
+    }
 
     // Called by CompletedRoutine.addCompletedExercise so the routine link and order are always set together
     public void attachTo(CompletedRoutine completedRoutine, int position)

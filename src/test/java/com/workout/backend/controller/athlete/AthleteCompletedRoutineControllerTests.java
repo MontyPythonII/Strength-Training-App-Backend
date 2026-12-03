@@ -72,7 +72,10 @@ class AthleteCompletedRoutineControllerTests extends ApiIntegrationTest
             .andExpect(jsonPath("$.sets[0].setNumber").value(1))
             .andExpect(jsonPath("$.sets[1].setNumber").value(2))
             .andExpect(jsonPath("$.sets[1].weight").value(100))
-            .andExpect(jsonPath("$.sets[1].id").exists());
+            .andExpect(jsonPath("$.sets[1].id").exists())
+            // Fixing what was done doesn't touch what was planned
+            .andExpect(jsonPath("$.plannedSets.length()").value(1))
+            .andExpect(jsonPath("$.plannedSets[0].weight").value(100));
 
         // Progress reads the stored sets, so it shows the corrected value
         this.mockMvc.perform(get("/api/athlete/progress/{exerciseName}/max", EXERCISE_NAME)
