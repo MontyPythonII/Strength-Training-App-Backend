@@ -157,6 +157,17 @@ public class AthleteGroupService
         return AthleteGroupResponse.from(athleteGroup);
     }
 
+    @Transactional
+    public AthleteGroupResponse regenerateInviteCode(
+        Long id,
+        Long ownerId
+    )
+    {
+        AthleteGroup athleteGroup = this.findOwned(id, ownerId);
+        athleteGroup.regenerateInviteCode();
+
+        return AthleteGroupResponse.from(athleteGroup);
+    }
 
     @Transactional
     public List<AthleteGroupResponse> get(

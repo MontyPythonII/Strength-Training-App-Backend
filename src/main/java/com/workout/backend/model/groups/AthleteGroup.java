@@ -73,6 +73,12 @@ public class AthleteGroup
         return this.inviteCode;
     }
 
+    // For when a code leaks. The old one stops matching straight away and athletes already in the group stay put
+    public void regenerateInviteCode()
+    {
+        this.inviteCode = UUID.randomUUID();
+    }
+
     public String getName()
     {
         return this.name;

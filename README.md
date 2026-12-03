@@ -59,6 +59,7 @@ Everything except register and login needs an `Authorization: Bearer <token>` he
 | GET, PUT, DELETE | `/schedules/{id}` | |
 | GET, POST | `/athlete-groups` | |
 | GET, PUT, DELETE | `/athlete-groups/{id}` | |
+| POST | `/athlete-groups/{id}/invite-code` | replace the invite code, the old one stops working |
 | GET | `/athlete-groups/{id}/progress/{exerciseName}` | all members' sets averaged per day |
 | GET | `/athlete-groups/{id}/progress/{exerciseName}/max` | best value per day across members |
 | GET | `/athletes` | all of your athletes |

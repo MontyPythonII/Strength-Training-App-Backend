@@ -68,6 +68,14 @@ public class CoachAthleteGroupController
         return this.athleteGroupService.get(userId);
     }
 
+    @PostMapping("/{id}/invite-code")
+    public AthleteGroupResponse regenerateInviteCode(
+        @PathVariable Long id,
+        @CurrentUserId Long userId
+    )
+    {
+        return this.athleteGroupService.regenerateInviteCode(id, userId);
+    }
 
 
 
