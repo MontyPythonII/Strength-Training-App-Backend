@@ -102,6 +102,11 @@ public class CompletedRoutine
         return this.completedAt;
     }
 
+    public LocalDate getCompletedOn()
+    {
+        return this.completedOn;
+    }
+
     public List<CompletedExercise> getCompletedExercises()
     {
         return Collections.unmodifiableList(this.completedExercises);

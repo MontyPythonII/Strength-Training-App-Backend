@@ -67,13 +67,13 @@ public class CoachAthleteController
     }
 
     @GetMapping("/{athleteId}/progress/{exerciseName}")
-    public List<AthleteExerciseAveragedProgressResponse> listAthleteExerciseProgress(
+    public List<AthleteExerciseAveragedProgressResponse> listAthleteExerciseAveragedProgress(
         @PathVariable Long athleteId,
         @PathVariable String exerciseName,
         @CurrentUserId Long userId
     )
     {
-        return this.exerciseService.getAthleteExerciseProgressResponses(athleteId, exerciseName, userId);
+        return this.exerciseService.getAthleteExerciseAveragedProgressResponses(athleteId, exerciseName, userId);
     }
 
     @GetMapping("/{athleteId}/completed/{exerciseName}")

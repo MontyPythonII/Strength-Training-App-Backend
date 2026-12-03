@@ -15,9 +15,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.workout.backend.dto.athleteGroup.AthleteGroupRequest;
 import com.workout.backend.dto.athleteGroup.AthleteGroupResponse;
+import com.workout.backend.dto.exercise.GroupExerciseAveragedProgress;
 import com.workout.backend.security.CoachOnly;
 import com.workout.backend.security.CurrentUserId;
 import com.workout.backend.service.AthleteGroupService;
+import com.workout.backend.service.ExerciseService;
 
 import jakarta.validation.Valid;
 
@@ -27,12 +29,15 @@ import jakarta.validation.Valid;
 public class CoachAthleteGroupController
 {
     private final AthleteGroupService athleteGroupService;
+    private final ExerciseService exerciseService;
 
     public CoachAthleteGroupController(
-        AthleteGroupService athleteGroupService
+        AthleteGroupService athleteGroupService,
+        ExerciseService exerciseService
     )
     {
         this.athleteGroupService = athleteGroupService;
+        this.exerciseService = exerciseService;
     }
 
     @PostMapping
@@ -60,6 +65,16 @@ public class CoachAthleteGroupController
     )
     {
         return this.athleteGroupService.get(userId);
+    }
+
+    @GetMapping("/{id}/progress/{exerciseName}")
+    public List<GroupExerciseAveragedProgress> listGroupExerciseAveragedProgress(
+        @PathVariable Long id,
+        @PathVariable String exerciseName,
+        @CurrentUserId Long userId
+    )
+    {
+        return this.exerciseService.getGroupExerciseAveragedProgressResponses(id, exerciseName, userId);
     }
 
     @PutMapping("/{id}")

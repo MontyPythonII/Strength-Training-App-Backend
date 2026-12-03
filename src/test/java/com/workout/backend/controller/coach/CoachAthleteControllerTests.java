@@ -1,11 +1,14 @@
 package com.workout.backend.controller.coach;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -22,7 +25,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.workout.backend.TestcontainersConfiguration;
 
 /**
- * Integration tests for the coach athlete endpoints: listing athletes, listing a group's athletes and reading an athlete's exercise progress. Data is built through the real API so each test covers the whole flow from sign-up to the response.
+ * Integration tests for the coach athlete endpoints: listing athletes, listing a group's athletes and reading an athlete's or a group's exercise progress. Data is built through the real API so each test covers the whole flow from sign-up to the response.
  */
 @SpringBootTest(properties = "app.jwt.secret=test-secret-that-is-at-least-32-bytes-long")
 @AutoConfigureMockMvc
@@ -40,6 +43,10 @@ class CoachAthleteControllerTests
     private String athleteEmail;
     private long athleteId;
     private long groupId;
+    private String inviteCode;
+    private long routineId;
+    private long exerciseId;
+    private long scheduleId;
 
     // Every test gets its own coach and athlete so tests never see each other's rows in the shared container
     @BeforeEach
@@ -49,17 +56,18 @@ class CoachAthleteControllerTests
         this.registerCoach(coachEmail);
         this.coachToken = this.login(coachEmail);
 
-        long exerciseId = this.createExercise(this.coachToken, EXERCISE_NAME);
-        long routineId = this.createRoutine(this.coachToken, exerciseId);
-        long scheduleId = this.createEveryDaySchedule(this.coachToken, routineId);
-        String group = this.createGroup(this.coachToken, "Test Group", scheduleId);
+        this.exerciseId = this.createExercise(this.coachToken, EXERCISE_NAME);
+        this.routineId = this.createRoutine(this.coachToken, this.exerciseId);
+        this.scheduleId = this.createEveryDaySchedule(this.coachToken, this.routineId);
+        String group = this.createGroup(this.coachToken, "Test Group", this.scheduleId);
         this.groupId = this.readId(group);
+        this.inviteCode = JsonPath.read(group, "$.inviteCode");
 
         this.athleteEmail = this.uniqueEmail("athlete");
-        this.athleteId = this.registerAthlete(JsonPath.read(group, "$.inviteCode"), this.athleteEmail);
+        this.athleteId = this.registerAthlete(this.inviteCode, this.athleteEmail);
         this.athleteToken = this.login(this.athleteEmail);
 
-        this.completeWorkout(this.athleteToken, routineId, exerciseId);
+        this.completeWorkout(this.athleteToken, this.routineId, this.exerciseId, "{\"weight\": 100, \"reps\": 5}, {\"weight\": 110, \"reps\": 3}", "UTC");
     }
 
     @Test
@@ -204,6 +212,109 @@ class CoachAthleteControllerTests
     void returnsUnauthorizedWithoutToken() throws Exception
     {
         this.mockMvc.perform(get("/api/coach/athletes/{athleteId}/progress/{exerciseName}", this.athleteId, EXERCISE_NAME))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void groupAveragedProgressPoolsEveryAthletesSetsForTheDay() throws Exception
+    {
+        this.addSecondAthleteWorkout();
+
+        this.mockMvc.perform(get("/api/coach/athlete-groups/{id}/progress/{exerciseName}", this.groupId, EXERCISE_NAME)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].exerciseName").value(EXERCISE_NAME))
+            .andExpect(jsonPath("$[0].measureType").value("REPS"))
+            .andExpect(jsonPath("$[0].barbellExercise").value(true))
+            .andExpect(jsonPath("$[0].completedOn").exists())
+            // Sets were 100x5, 110x3 and 120x4. Averaging each athlete first would give 112.5 instead
+            .andExpect(jsonPath("$[0].averagedWeight").value(110.0))
+            .andExpect(jsonPath("$[0].averagedReps").value(4))
+            .andExpect(jsonPath("$[0].averagedDistance").doesNotExist())
+            .andExpect(jsonPath("$[0].averagedTimeSeconds").doesNotExist());
+    }
+
+    @Test
+    void groupProgressGivesEachDayItsOwnEntryOldestFirst() throws Exception
+    {
+        // Takes the setUp athlete out so the only workouts left are the two below
+        this.removeFromGroup(this.athleteId);
+
+        // UTC-12 and UTC+14 are 26 hours apart, so these always land on different days with UTC-12 first
+        this.addAthleteWorkout(this.inviteCode, "{\"weight\": 200, \"reps\": 1}", "-12:00");
+        this.addAthleteWorkout(this.inviteCode, "{\"weight\": 300, \"reps\": 1}", "+14:00");
+
+        String response = this.mockMvc.perform(get("/api/coach/athlete-groups/{id}/progress/{exerciseName}", this.groupId, EXERCISE_NAME)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(2))
+            .andExpect(jsonPath("$[0].averagedWeight").value(200.0))
+            .andExpect(jsonPath("$[1].averagedWeight").value(300.0))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+
+        String firstDay = JsonPath.read(response, "$[0].completedOn");
+        String secondDay = JsonPath.read(response, "$[1].completedOn");
+        assertThat(LocalDate.parse(firstDay)).isBefore(LocalDate.parse(secondDay));
+    }
+
+    @Test
+    void groupProgressIgnoresAthletesInTheCoachsOtherGroups() throws Exception
+    {
+        String otherGroup = this.createGroup(this.coachToken, "Other Group", this.scheduleId);
+        this.addAthleteWorkout(JsonPath.read(otherGroup, "$.inviteCode"), "{\"weight\": 500, \"reps\": 1}", "UTC");
+
+        this.mockMvc.perform(get("/api/coach/athlete-groups/{id}/progress/{exerciseName}", this.groupId, EXERCISE_NAME)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].averagedWeight").value(105.0));
+    }
+
+    @Test
+    void groupProgressDropsAthletesRemovedFromTheGroup() throws Exception
+    {
+        this.removeFromGroup(this.athleteId);
+
+        this.mockMvc.perform(get("/api/coach/athlete-groups/{id}/progress/{exerciseName}", this.groupId, EXERCISE_NAME)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void groupProgressReturnsEmptyListForExerciseNeverLogged() throws Exception
+    {
+        this.mockMvc.perform(get("/api/coach/athlete-groups/{id}/progress/{exerciseName}", this.groupId, "Deadlift")
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void groupProgressReturnsNotFoundForAnotherCoachsGroup() throws Exception
+    {
+        String otherCoachToken = this.registerAndLoginOtherCoach();
+
+        this.mockMvc.perform(get("/api/coach/athlete-groups/{id}/progress/{exerciseName}", this.groupId, EXERCISE_NAME)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(otherCoachToken)))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void groupProgressReturnsForbiddenForAthleteToken() throws Exception
+    {
+        this.mockMvc.perform(get("/api/coach/athlete-groups/{id}/progress/{exerciseName}", this.groupId, EXERCISE_NAME)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.athleteToken)))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void groupProgressReturnsUnauthorizedWithoutToken() throws Exception
+    {
+        this.mockMvc.perform(get("/api/coach/athlete-groups/{id}/progress/{exerciseName}", this.groupId, EXERCISE_NAME))
             .andExpect(status().isUnauthorized());
     }
 
@@ -353,7 +464,49 @@ class CoachAthleteControllerTests
         return this.login(email);
     }
 
-    private void completeWorkout(String token, long routineId, long exerciseId) throws Exception
+    // A second athlete in the same group logging on the same day as the setUp athlete, so group tests have more than one athlete's sets to combine in one entry
+    private void addSecondAthleteWorkout() throws Exception
+    {
+        LocalDate firstWorkoutDay = this.readFirstGroupWorkoutDay();
+        this.addAthleteWorkout(this.inviteCode, "{\"weight\": 120, \"reps\": 4}", this.timeZoneOn(firstWorkoutDay));
+    }
+
+    private void addAthleteWorkout(String groupInviteCode, String setsJson, String timeZone) throws Exception
+    {
+        String email = this.uniqueEmail("group-athlete");
+        this.registerAthlete(groupInviteCode, email);
+
+        this.completeWorkout(this.login(email), this.routineId, this.exerciseId, setsJson, timeZone);
+    }
+
+    private void removeFromGroup(long athleteId) throws Exception
+    {
+        this.mockMvc.perform(delete("/api/coach/athletes/{id}/group", athleteId)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(status().isNoContent());
+    }
+
+    private LocalDate readFirstGroupWorkoutDay() throws Exception
+    {
+        String response = this.mockMvc.perform(get("/api/coach/athlete-groups/{id}/progress/{exerciseName}", this.groupId, EXERCISE_NAME)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+
+        String completedOn = JsonPath.read(response, "$[0].completedOn");
+        return LocalDate.parse(completedOn);
+    }
+
+    // The server dates a workout by the current day in the request's time zone. If midnight UTC has passed since the first workout, UTC-12 is still on that day, so both workouts land in the same entry
+    private String timeZoneOn(LocalDate day)
+    {
+        return LocalDate.now(ZoneOffset.UTC).equals(day) ? "UTC" : "-12:00";
+    }
+
+    // setsJson is the inside of the completedSets array, so each test can log whatever weights it needs
+    private void completeWorkout(String token, long routineId, long exerciseId, String setsJson, String timeZone) throws Exception
     {
         String body = """
             {
@@ -361,18 +514,15 @@ class CoachAthleteControllerTests
                 "completedExercises": [
                     {
                         "exerciseId": %d,
-                        "completedSets": [
-                            {"weight": 100, "reps": 5},
-                            {"weight": 110, "reps": 3}
-                        ]
+                        "completedSets": [%s]
                     }
                 ]
             }
-            """.formatted(routineId, exerciseId);
+            """.formatted(routineId, exerciseId, setsJson);
 
         this.mockMvc.perform(post("/api/athlete/routines/complete")
                 .header(HttpHeaders.AUTHORIZATION, this.bearer(token))
-                .header("X-Time-Zone", "UTC")
+                .header("X-Time-Zone", timeZone)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body))
             .andExpect(status().isCreated());

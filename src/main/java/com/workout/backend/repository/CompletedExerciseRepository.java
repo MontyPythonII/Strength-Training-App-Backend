@@ -21,4 +21,12 @@ public interface CompletedExerciseRepository extends JpaRepository<CompletedExer
     order by ce.completedRoutine.completedAt asc
     """)
     List<CompletedExercise> findByOwnerIdAndName(@Param("athleteId") long athleteId, @Param("name") String name);
+
+    // Only athletes currently in the group count, so history from someone who has left drops out of the group's numbers
+    @Query("""
+    select ce from CompletedExercise ce
+    where ce.completedRoutine.athlete.athleteGroup.id = :groupId and ce.name = :name
+    order by ce.completedRoutine.completedOn asc
+    """)
+    List<CompletedExercise> findByGroupIdAndName(@Param("groupId") long groupId, @Param("name") String name);
 }

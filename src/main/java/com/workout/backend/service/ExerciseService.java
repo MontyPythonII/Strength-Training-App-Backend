@@ -1,6 +1,11 @@
 package com.workout.backend.service;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.function.BiFunction;
+import java.util.stream.Collectors;
 
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -11,10 +16,13 @@ import com.workout.backend.dto.exercise.AthleteExerciseAveragedProgressResponse;
 import com.workout.backend.dto.exercise.CompletedExerciseResponse;
 import com.workout.backend.dto.exercise.ExerciseRequest;
 import com.workout.backend.dto.exercise.ExerciseResponse;
+import com.workout.backend.dto.exercise.GroupExerciseAveragedProgress;
 import com.workout.backend.model.exercises.CompletedExercise;
 import com.workout.backend.model.exercises.Exercise;
+import com.workout.backend.model.groups.AthleteGroup;
 import com.workout.backend.model.routines.Routine;
 import com.workout.backend.model.users.User;
+import com.workout.backend.repository.AthleteGroupRepository;
 import com.workout.backend.repository.CompletedExerciseRepository;
 import com.workout.backend.repository.ExerciseRepository;
 import com.workout.backend.repository.UserRepository;
@@ -29,18 +37,21 @@ public class ExerciseService
     private final UserService userService;
     private final ExerciseRepository exerciseRepository;
     private final CompletedExerciseRepository completedExerciseRepository;
+    private final AthleteGroupRepository athleteGroupRepository;
 
     public ExerciseService(
         UserRepository userRepository,
         UserService userService,
         ExerciseRepository exerciseRepository,
-        CompletedExerciseRepository completedExerciseRepository
+        CompletedExerciseRepository completedExerciseRepository,
+        AthleteGroupRepository athleteGroupRepository
     )
     {
         this.userRepository = userRepository;
         this.userService = userService;
         this.exerciseRepository = exerciseRepository;
         this.completedExerciseRepository = completedExerciseRepository;
+        this.athleteGroupRepository = athleteGroupRepository;
     }
 
     @Transactional
@@ -129,7 +140,7 @@ public class ExerciseService
     }
 
     @Transactional
-    public List<AthleteExerciseAveragedProgressResponse> getAthleteExerciseProgressResponses(
+    public List<AthleteExerciseAveragedProgressResponse> getAthleteExerciseAveragedProgressResponses(
         Long athleteId,
         String exerciseName,
         Long coachId
@@ -144,6 +155,16 @@ public class ExerciseService
             .stream()
             .map(AthleteExerciseAveragedProgressResponse::from)
             .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<GroupExerciseAveragedProgress> getGroupExerciseAveragedProgressResponses(
+        Long groupId,
+        String exerciseName,
+        Long coachId
+    )
+    {
+        return this.groupExerciseProgressByDay(groupId, exerciseName, coachId, GroupExerciseAveragedProgress::from);
     }
 
     @Transactional
@@ -161,6 +182,33 @@ public class ExerciseService
         return exercises
             .stream()
             .map(CompletedExerciseResponse::from)
+            .toList();
+    }
+
+    // Athletes finish at different times, so the group's logs are bucketed by calendar day and each day becomes one point. The TreeMap keeps the days in chronological order for charting
+    private <T> List<T> groupExerciseProgressByDay(
+        Long groupId,
+        String exerciseName,
+        Long coachId,
+        BiFunction<LocalDate, List<CompletedExercise>, T> toProgress
+    )
+    {
+        // Check if the coach owns the group
+        this.athleteGroupRepository.findByIdAndOwnerId(groupId, coachId)
+            .orElseThrow(() -> new ModelNotFoundException(AthleteGroup.class, groupId));
+
+        Map<LocalDate, List<CompletedExercise>> exercisesByDay = this.completedExerciseRepository
+            .findByGroupIdAndName(groupId, exerciseName)
+            .stream()
+            .collect(Collectors.groupingBy(
+                exercise -> exercise.getCompletedRoutine().getCompletedOn(),
+                TreeMap::new,
+                Collectors.toList()
+            ));
+
+        return exercisesByDay.entrySet()
+            .stream()
+            .map(entry -> toProgress.apply(entry.getKey(), entry.getValue()))
             .toList();
     }
 
