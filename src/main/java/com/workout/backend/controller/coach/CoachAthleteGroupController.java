@@ -96,6 +96,14 @@ public class CoachAthleteGroupController
         return this.completedRoutineService.getGroupAttendance(id, date, userId);
     }
 
+    @GetMapping("/{id}/logged-exercises")
+    public List<String> listLoggedExercises(
+        @PathVariable Long id,
+        @CurrentUserId Long userId
+    )
+    {
+        return this.exerciseService.getGroupLoggedExerciseNames(id, userId);
+    }
 
     @GetMapping("/{id}/progress/{exerciseName}")
     public List<GroupExerciseAveragedProgress> listGroupExerciseAveragedProgress(

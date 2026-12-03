@@ -591,8 +591,51 @@ class CoachAthleteControllerTests extends ApiIntegrationTest
             .andExpect(jsonPath("$.length()").value(1));
     }
 
+    @Test
+    void loggedExercisesListsEachNameOnceInAlphabeticalOrder() throws Exception
+    {
+        long benchPressId = this.createExercise(this.coachToken, "Bench Press");
+        // Bench Press comes first in the routine so alphabetical order in the response can't just be log order
+        long twoExerciseRoutineId = this.createRoutine(this.coachToken, benchPressId, this.exerciseId);
+        long twoExerciseScheduleId = this.createEveryDaySchedule(this.coachToken, twoExerciseRoutineId);
+        String group = this.createGroup(this.coachToken, "Two Exercise Group", twoExerciseScheduleId);
+        AthleteLogin athlete = this.registerAndLoginAthlete(JsonPath.read(group, "$.inviteCode"));
 
+        // UTC-12 and UTC+14 always fall on different days, so Back Squat ends up logged twice
+        this.performCompleteWorkout(athlete.token(), twoExerciseRoutineId, "-12:00",
+                this.exerciseLog(benchPressId, PLANNED_SETS_JSON),
+                this.exerciseLog(this.exerciseId, PLANNED_SETS_JSON))
+            .andExpect(status().isCreated());
+        this.completeWorkout(athlete.token(), twoExerciseRoutineId, this.exerciseId, PLANNED_SETS_JSON, "+14:00");
 
+        this.mockMvc.perform(get("/api/coach/athletes/{athleteId}/logged-exercises", athlete.id())
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(2))
+            .andExpect(jsonPath("$[0]").value(EXERCISE_NAME))
+            .andExpect(jsonPath("$[1]").value("Bench Press"));
+    }
+
+    @Test
+    void loggedExercisesIsEmptyForAnAthleteWhoHasNotLogged() throws Exception
+    {
+        AthleteLogin athlete = this.registerAndLoginAthlete(this.inviteCode);
+
+        this.mockMvc.perform(get("/api/coach/athletes/{athleteId}/logged-exercises", athlete.id())
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void loggedExercisesReturnsNotFoundForAnotherCoachsAthlete() throws Exception
+    {
+        String otherCoachToken = this.registerAndLoginOtherCoach();
+
+        this.mockMvc.perform(get("/api/coach/athletes/{athleteId}/logged-exercises", this.athleteId)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(otherCoachToken)))
+            .andExpect(status().isNotFound());
+    }
 
     // A second athlete in the same group logging on the same day as the setUp athlete, so group tests have more than one athlete's sets to combine in one entry
     private void addSecondAthleteWorkout() throws Exception

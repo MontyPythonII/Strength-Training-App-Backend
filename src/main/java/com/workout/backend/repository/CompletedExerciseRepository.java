@@ -29,4 +29,19 @@ public interface CompletedExerciseRepository extends JpaRepository<CompletedExer
     order by ce.completedRoutine.completedOn asc
     """)
     List<CompletedExercise> findByGroupIdAndName(@Param("groupId") long groupId, @Param("name") String name);
+
+    // Names rather than template ids because the progress endpoints look exercises up by the name copied into each log
+    @Query("""
+    select distinct ce.name from CompletedExercise ce
+    where ce.completedRoutine.athlete.id = :athleteId
+    order by ce.name
+    """)
+    List<String> findLoggedNamesByAthleteId(@Param("athleteId") long athleteId);
+
+    @Query("""
+    select distinct ce.name from CompletedExercise ce
+    where ce.completedRoutine.athlete.athleteGroup.id = :groupId
+    order by ce.name
+    """)
+    List<String> findLoggedNamesByGroupId(@Param("groupId") long groupId);
 }

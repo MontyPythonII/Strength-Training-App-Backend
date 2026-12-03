@@ -226,8 +226,35 @@ public class ExerciseService
         return this.mapLoggedExercises(athleteId, exerciseName, CompletedExerciseResponse::from);
     }
 
+    @Transactional(readOnly = true)
+    public List<String> getLoggedExerciseNames(
+        Long athleteId,
+        Long coachId
+    )
+    {
+        this.ensureCoachesAthlete(athleteId, coachId);
 
+        return this.getOwnLoggedExerciseNames(athleteId);
+    }
 
+    @Transactional(readOnly = true)
+    public List<String> getOwnLoggedExerciseNames(
+        Long athleteId
+    )
+    {
+        return this.completedExerciseRepository.findLoggedNamesByAthleteId(athleteId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> getGroupLoggedExerciseNames(
+        Long groupId,
+        Long coachId
+    )
+    {
+        this.ensureOwnsGroup(groupId, coachId);
+
+        return this.completedExerciseRepository.findLoggedNamesByGroupId(groupId);
+    }
 
     private <T> List<T> mapLoggedExercises(
         Long athleteId,

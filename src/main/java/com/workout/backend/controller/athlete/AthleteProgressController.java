@@ -31,6 +31,13 @@ public class AthleteProgressController
         this.exerciseService = exerciseService;
     }
 
+    @GetMapping("/logged-exercises")
+    public List<String> listLoggedExercises(
+        @CurrentUserId Long athleteId
+    )
+    {
+        return this.exerciseService.getOwnLoggedExerciseNames(athleteId);
+    }
 
     @GetMapping("/progress/{exerciseName}")
     public List<AthleteExerciseAveragedProgressResponse> listExerciseAveragedProgress(

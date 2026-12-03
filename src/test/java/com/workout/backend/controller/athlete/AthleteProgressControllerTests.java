@@ -65,6 +65,15 @@ class AthleteProgressControllerTests extends ApiIntegrationTest
             .andExpect(jsonPath("$[0].sets[1].weight").value(110));
     }
 
+    @Test
+    void loggedExercisesListsOwnExerciseNames() throws Exception
+    {
+        this.mockMvc.perform(get("/api/athlete/logged-exercises")
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.athlete.token())))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0]").value(EXERCISE_NAME));
+    }
 
     @Test
     void everythingIsEmptyForAnAthleteWhoHasNotLogged() throws Exception
@@ -104,6 +113,7 @@ class AthleteProgressControllerTests extends ApiIntegrationTest
     private List<String> ownUrls()
     {
         return List.of(
+            "/api/athlete/logged-exercises",
             "/api/athlete/progress/" + EXERCISE_NAME,
             "/api/athlete/progress/" + EXERCISE_NAME + "/max",
             "/api/athlete/completed/" + EXERCISE_NAME

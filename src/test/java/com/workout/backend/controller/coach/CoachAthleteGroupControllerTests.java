@@ -18,7 +18,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.workout.backend.support.ApiIntegrationTest;
 
 /**
- * Integration tests for the coach group endpoints added on top of plain CRUD: regenerating the invite code and the daily attendance view. Group progress is covered in CoachAthleteControllerTests.
+ * Integration tests for the coach group endpoints added on top of plain CRUD: regenerating the invite code, the daily attendance view and the list of exercises a group has logged. Group progress is covered in CoachAthleteControllerTests.
  */
 class CoachAthleteGroupControllerTests extends ApiIntegrationTest
 {
@@ -171,7 +171,36 @@ class CoachAthleteGroupControllerTests extends ApiIntegrationTest
             .andExpect(status().isNotFound());
     }
 
+    @Test
+    void loggedExercisesListsWhatTheGroupsMembersHaveLogged() throws Exception
+    {
+        AthleteLogin member = this.registerAndLoginAthlete(this.coach.inviteCode());
+        this.completeWorkout(member.token(), this.coach.routineId(), this.coach.exerciseId(), PLANNED_SETS_JSON, "UTC");
 
+        // An athlete in another group logs a different exercise, which must not show up for this group
+        long deadliftId = this.createExercise(this.coach.token(), "Deadlift");
+        long deadliftRoutineId = this.createRoutine(this.coach.token(), deadliftId);
+        long deadliftScheduleId = this.createEveryDaySchedule(this.coach.token(), deadliftRoutineId);
+        String otherGroup = this.createGroup(this.coach.token(), "Deadlift Group", deadliftScheduleId);
+        AthleteLogin outsider = this.registerAndLoginAthlete(JsonPath.read(otherGroup, "$.inviteCode"));
+        this.completeWorkout(outsider.token(), deadliftRoutineId, deadliftId, PLANNED_SETS_JSON, "UTC");
+
+        this.mockMvc.perform(get("/api/coach/athlete-groups/{id}/logged-exercises", this.coach.groupId())
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coach.token())))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0]").value(EXERCISE_NAME));
+    }
+
+    @Test
+    void loggedExercisesReturnsNotFoundForAnotherCoachsGroup() throws Exception
+    {
+        String otherCoachToken = this.registerAndLoginOtherCoach();
+
+        this.mockMvc.perform(get("/api/coach/athlete-groups/{id}/logged-exercises", this.coach.groupId())
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(otherCoachToken)))
+            .andExpect(status().isNotFound());
+    }
 
     private AthleteLogin registerNamedAthlete(String displayName) throws Exception
     {

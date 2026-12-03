@@ -113,6 +113,14 @@ public class CoachAthleteController
         return this.exerciseService.getCompletedExerciseResponses(athleteId, exerciseName, userId);
     }
 
+    @GetMapping("/{athleteId}/logged-exercises")
+    public List<String> listLoggedExercises(
+        @PathVariable Long athleteId,
+        @CurrentUserId Long userId
+    )
+    {
+        return this.exerciseService.getLoggedExerciseNames(athleteId, userId);
+    }
 
     @GetMapping("/{athleteId}/completed-routines")
     public List<CompletedRoutineResponse> listCompletedRoutines(

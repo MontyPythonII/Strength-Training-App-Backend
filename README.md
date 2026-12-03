@@ -64,12 +64,14 @@ Everything except register and login needs an `Authorization: Bearer <token>` he
 | GET, PUT, DELETE | `/athlete-groups/{id}` | |
 | POST | `/athlete-groups/{id}/invite-code` | replace the invite code, the old one stops working |
 | GET | `/athlete-groups/{id}/attendance?date=YYYY-MM-DD` | every member with their workout that day, or `null` |
+| GET | `/athlete-groups/{id}/logged-exercises` | exercise names the group's members have logged |
 | GET | `/athlete-groups/{id}/progress/{exerciseName}` | all members' sets averaged per day |
 | GET | `/athlete-groups/{id}/progress/{exerciseName}/max` | best value per day across members |
 | GET | `/athletes` | all of your athletes |
 | GET | `/athletes/{groupId}` | athletes in one group |
 | PUT | `/athletes/{id}/group/{groupId}` | put an athlete in one of your groups, moving them if needed |
 | DELETE | `/athletes/{id}/group` | remove an athlete from their group |
+| GET | `/athletes/{athleteId}/logged-exercises` | exercise names they have logged |
 | GET | `/athletes/{athleteId}/progress/{exerciseName}` | averaged weight/reps per session |
 | GET | `/athletes/{athleteId}/progress/{exerciseName}/max` | best weight/reps per session |
 | GET | `/athletes/{athleteId}/completed/{exerciseName}` | every logged set |
@@ -87,6 +89,7 @@ Everything except register and login needs an `Authorization: Bearer <token>` he
 | GET | `/completed-routines` | your workouts, newest first |
 | PUT | `/completed-routines/{id}/exercises/{exerciseId}` | replace the sets logged for one exercise |
 | DELETE | `/completed-routines/{id}` | |
+| GET | `/logged-exercises` | |
 | GET | `/progress/{exerciseName}` | |
 | GET | `/progress/{exerciseName}/max` | |
 | GET | `/completed/{exerciseName}` | |
