@@ -123,4 +123,14 @@ public class CoachAthleteController
         return this.completedRoutineService.getForCoach(athleteId, userId);
     }
 
+    @DeleteMapping("/{athleteId}/completed-routines/{completedRoutineId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteCompletedRoutine(
+        @PathVariable Long athleteId,
+        @PathVariable Long completedRoutineId,
+        @CurrentUserId Long userId
+    )
+    {
+        this.completedRoutineService.deleteForCoach(athleteId, completedRoutineId, userId);
+    }
 }

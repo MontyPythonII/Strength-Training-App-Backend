@@ -74,6 +74,7 @@ Everything except register and login needs an `Authorization: Bearer <token>` he
 | GET | `/athletes/{athleteId}/progress/{exerciseName}/max` | best weight/reps per session |
 | GET | `/athletes/{athleteId}/completed/{exerciseName}` | every logged set |
 | GET | `/athletes/{athleteId}/completed-routines` | their workouts, newest first |
+| DELETE | `/athletes/{athleteId}/completed-routines/{id}` | remove a bad log |
 
 **Athlete** (`/api/athlete`)
 
@@ -84,9 +85,11 @@ Everything except register and login needs an `Authorization: Bearer <token>` he
 | GET | `/routines/{day}` | |
 | POST | `/routines/complete` | log today's workout, needs an `X-Time-Zone` header like `America/Chicago` |
 | GET | `/completed-routines` | your workouts, newest first |
+| PUT | `/completed-routines/{id}/exercises/{exerciseId}` | replace the sets logged for one exercise |
+| DELETE | `/completed-routines/{id}` | |
 | GET | `/progress/{exerciseName}` | |
 | GET | `/progress/{exerciseName}/max` | |
 | GET | `/completed/{exerciseName}` | |
 | POST | `/group/join` | join another of your coach's groups with its invite code |
 
-An athlete can only log one workout per day, and only while the schedule's dates include that day.
+An athlete can only log one workout per day, and only while the schedule's dates include that day. Deleting a log frees the day up again.

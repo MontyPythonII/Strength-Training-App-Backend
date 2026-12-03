@@ -123,6 +123,11 @@ public class CompletedExercise
         completedSet.setCompletedExercise(this);
     }
 
+    // Orphan removal deletes the old rows, so an edit is a clear followed by adding the corrected sets
+    public void clearCompletedSets()
+    {
+        this.completedSets.clear();
+    }
 
 
 

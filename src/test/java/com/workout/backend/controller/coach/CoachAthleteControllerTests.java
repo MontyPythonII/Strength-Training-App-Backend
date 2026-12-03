@@ -18,7 +18,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.workout.backend.support.ApiIntegrationTest;
 
 /**
- * Integration tests for the coach athlete endpoints: listing athletes and moving them between groups, reading an athlete's or a group's exercise progress, and reading an athlete's logged workouts. Data is built through the real API so each test covers the whole flow from sign-up to the response.
+ * Integration tests for the coach athlete endpoints: listing athletes and moving them between groups, reading an athlete's or a group's exercise progress, and reading or deleting an athlete's logged workouts. Data is built through the real API so each test covers the whole flow from sign-up to the response.
  */
 class CoachAthleteControllerTests extends ApiIntegrationTest
 {
@@ -545,8 +545,51 @@ class CoachAthleteControllerTests extends ApiIntegrationTest
             .andExpect(status().isNotFound());
     }
 
+    @Test
+    void coachCanDeleteAnAthletesLog() throws Exception
+    {
+        this.mockMvc.perform(delete("/api/coach/athletes/{athleteId}/completed-routines/{id}", this.athleteId, this.completedRoutineId)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(status().isNoContent());
 
+        this.mockMvc.perform(get("/api/coach/athletes/{athleteId}/completed-routines", this.athleteId)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(jsonPath("$.length()").value(0));
 
+        this.mockMvc.perform(get("/api/coach/athletes/{athleteId}/progress/{exerciseName}", this.athleteId, EXERCISE_NAME)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void deleteLogReturnsNotFoundForAnotherCoach() throws Exception
+    {
+        String otherCoachToken = this.registerAndLoginOtherCoach();
+
+        this.mockMvc.perform(delete("/api/coach/athletes/{athleteId}/completed-routines/{id}", this.athleteId, this.completedRoutineId)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(otherCoachToken)))
+            .andExpect(status().isNotFound());
+
+        this.mockMvc.perform(get("/api/coach/athletes/{athleteId}/completed-routines", this.athleteId)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(jsonPath("$.length()").value(1));
+    }
+
+    // The path names the athlete, so a log id from one of the coach's other athletes must not match
+    @Test
+    void deleteLogReturnsNotFoundWhenTheLogBelongsToADifferentAthlete() throws Exception
+    {
+        AthleteLogin otherAthlete = this.registerAndLoginAthlete(this.inviteCode);
+        long otherLogId = this.readId(this.completeWorkout(otherAthlete.token(), this.routineId, this.exerciseId, PLANNED_SETS_JSON, "UTC"));
+
+        this.mockMvc.perform(delete("/api/coach/athletes/{athleteId}/completed-routines/{id}", this.athleteId, otherLogId)
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(status().isNotFound());
+
+        this.mockMvc.perform(get("/api/coach/athletes/{athleteId}/completed-routines", otherAthlete.id())
+                .header(HttpHeaders.AUTHORIZATION, this.bearer(this.coachToken)))
+            .andExpect(jsonPath("$.length()").value(1));
+    }
 
 
 
