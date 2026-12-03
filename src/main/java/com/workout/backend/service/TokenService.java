@@ -1,7 +1,6 @@
 package com.workout.backend.service;
 
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -36,7 +35,7 @@ public class TokenService
         JwtClaimsSet claims = JwtClaimsSet.builder()
             .issuer("workout-backend")
             .issuedAt(now)
-            .expiresAt(now.plus(this.jwtProperties.expiryMinutes(), ChronoUnit.MINUTES))
+            .expiresAt(now.plus(this.jwtProperties.expiry()))
             .subject(String.valueOf(user.getId()))
             .claim("roles", List.of(user.getUserType().name()))
             .build();
