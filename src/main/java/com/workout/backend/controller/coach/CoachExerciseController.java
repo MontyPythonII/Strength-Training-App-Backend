@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.workout.backend.dto.exercise.ExerciseRequest;
 import com.workout.backend.dto.exercise.ExerciseResponse;
-import com.workout.backend.repository.ExerciseRepository;
 import com.workout.backend.security.CoachOnly;
 import com.workout.backend.security.CurrentUserId;
 import com.workout.backend.service.ExerciseService;
@@ -27,15 +26,12 @@ import jakarta.validation.Valid;
 @CoachOnly
 public class CoachExerciseController
 {
-    //private final ExerciseRepository exerciseRepository;
     private final ExerciseService exerciseService;
 
     public CoachExerciseController(
-        ExerciseRepository exerciseRepository,
         ExerciseService exerciseService
     )
     {
-        //this.exerciseRepository = exerciseRepository;
         this.exerciseService = exerciseService;
     }
 

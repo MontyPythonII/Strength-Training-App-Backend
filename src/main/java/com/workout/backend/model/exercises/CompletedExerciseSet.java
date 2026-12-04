@@ -8,7 +8,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.PrePersist;
+//import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
 /**
@@ -32,11 +32,15 @@ public class CompletedExerciseSet extends BaseExerciseSet
         super(setNumber, weight, reps, distance, timeSeconds);
     }
 
-    @PrePersist
-    private void stampCompletedAt()
-    {
-        if (this.completedAt == null) {this.completedAt = Instant.now();}
-    }
+    // Kept because might still be needed, compile to check
+    // @PrePersist
+    // private void stampCompletedAt()
+    // {
+    //     if (this.completedAt == null)
+    //     {
+    //         this.completedAt = Instant.now();
+    //     }
+    // }
 
     public Instant getCompletedAt()
     {

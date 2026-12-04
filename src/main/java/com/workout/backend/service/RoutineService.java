@@ -276,7 +276,10 @@ public class RoutineService
         {
             Exercise exercise = byExercise.get(id);
 
-            if (exercise == null) throw new ModelNotFoundException(Exercise.class, id);
+            if (exercise == null)
+            {
+                throw new ModelNotFoundException(Exercise.class, id);
+            }
 
             ordered.add(exercise);
         }

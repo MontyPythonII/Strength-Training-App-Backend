@@ -55,7 +55,7 @@ public class Exercise
     private User owner;
 
 
-    protected Exercise() {}
+    protected Exercise() {} 
 
     public Exercise(
         String name,
