@@ -7,8 +7,8 @@ COPY mvnw pom.xml ./
 COPY .mvn .mvn
 COPY src src
 
-# The context-load test needs a live database, which doesn't exist while the image is building
-RUN --mount=type=cache,target=/root/.m2 ./mvnw -B package -DskipTests
+# Linting runs locally and in CI; the image build only needs to compile and package
+RUN --mount=type=cache,target=/root/.m2 ./mvnw -B package -DskipTests -Dcheckstyle.skip
 
 
 FROM eclipse-temurin:25-jre
